@@ -73,6 +73,62 @@ RankInfo rankFor(int total) {
   return RankInfo(i, total);
 }
 
+const _tamilDigits = '௦௧௨௩௪௫௬௭௮௯';
+
+/// Writes a number's digits in Tamil numerals (௧௦ for 10, place value as taught today).
+String tamilDigits(Object v) => '$v'.replaceAllMapped(RegExp('[0-9]'), (m) => _tamilDigits[int.parse(m[0]!)]);
+
+enum Festival { pongal, deepavali }
+
+/// Parents pick auto, off, pongal or deepavali. Auto shows Pongal from 13 to 17
+/// January (Pongal is on 14 or 15 January); Deepavali moves with the moon, so
+/// parents switch it on themselves.
+Festival? festivalFor(String setting, DateTime d) => switch (setting) {
+      'pongal' => Festival.pongal,
+      'deepavali' => Festival.deepavali,
+      'off' => null,
+      _ => d.month == 1 && d.day >= 13 && d.day <= 17 ? Festival.pongal : null,
+    };
+
+/// The skill each world trains, for the parents' view.
+const kSkills = <World, (String, String)>{
+  World.pattern: ('வரிசை கண்டறிதல்', 'Spotting patterns'),
+  World.number: ('எண் அறிவு', 'Number sense'),
+  World.odd: ('வகைப்படுத்துதல்', 'Sorting into groups'),
+  World.size: ('ஒப்பிட்டு வரிசைப்படுத்துதல்', 'Putting in order'),
+  World.maze: ('முன்கூட்டியே திட்டமிடுதல்', 'Planning ahead'),
+  World.grid: ('தர்க்க அறிவு', 'Logical deduction'),
+  World.turn: ('இட அறிவு', 'Seeing shapes turn'),
+  World.count: ('எண்ணுதல்', 'Counting'),
+  World.balance: ('ஒப்பிடுதல்', 'Comparing'),
+  World.kolam: ('சமச்சீர்', 'Symmetry'),
+};
+
+class DayLog {
+  DayLog(this.key, {this.rounds = 0, this.solved = 0, this.mistakes = 0});
+  final String key;
+  int rounds, solved, mistakes;
+  String encode() => '$key:$rounds:$solved:$mistakes';
+  static DayLog? decode(String s) {
+    final p = s.split(':');
+    if (p.length != 4) return null;
+    return DayLog(p[0], rounds: int.tryParse(p[1]) ?? 0, solved: int.tryParse(p[2]) ?? 0, mistakes: int.tryParse(p[3]) ?? 0);
+  }
+}
+
+class WeekSummary {
+  const WeekSummary(this.days);
+  final List<DayLog> days; // the last 7 days, oldest first
+  int get daysPlayed => days.where((d) => d.rounds > 0 || d.solved > 0).length;
+  int get rounds => days.fold(0, (a, d) => a + d.rounds);
+  int get solved => days.fold(0, (a, d) => a + d.solved);
+}
+
+WeekSummary weekSummary(Map<String, DayLog> log, DateTime today) => WeekSummary([
+      for (var i = 6; i >= 0; i--)
+        log[dayKey(DateTime(today.year, today.month, today.day - i))] ?? DayLog(dayKey(DateTime(today.year, today.month, today.day - i))),
+    ]);
+
 String dayKey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 

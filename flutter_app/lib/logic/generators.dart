@@ -349,7 +349,49 @@ class Gen {
     return BalancePuzzle(items: items, scales: scales, ask: ask, options: options, answer: options.indexOf(ansItem), rank: rank);
   }
 
+  /// Kolam: the answer mirrors the shown half. Traps: the half copied without
+  /// flipping, and (from medium) a mirror with one petal wrong.
+  KolamPuzzle kolam(int level) {
+    const cfg = [
+      (n: 4, both: false, lo: 3, hi: 4, opts: 3, near: 0),
+      (n: 4, both: true, lo: 4, hi: 5, opts: 3, near: 1),
+      (n: 6, both: true, lo: 6, hi: 8, opts: 4, near: 1),
+      (n: 6, both: true, lo: 7, hi: 9, opts: 4, near: 2),
+    ];
+    final c = cfg[level], n = c.n;
+    final vertical = c.both ? r.nextBool() : true;
+    final side = kolamShownSide(n, vertical);
+    final hidden = [for (final x in side) kolamMirror(n, vertical, x)];
+    while (true) {
+      final shown = shuffled(side).take(range(c.lo, c.hi)).toList()..sort();
+      final mirror = [for (final x in shown) kolamMirror(n, vertical, x)];
+      final copy = [for (final x in shown) vertical ? x + n ~/ 2 : x + (n ~/ 2) * n];
+      if (cellsKey(mirror) == cellsKey(copy)) continue; // the copy trap must look different
+      final wrongs = <List<int>>[copy];
+      for (var k = 0; k < c.near; k++) {
+        final flip = pick(hidden);
+        final m = mirror.toSet();
+        if (!m.remove(flip)) m.add(flip);
+        wrongs.add(m.toList());
+      }
+      while (wrongs.length < c.opts - 1) {
+        wrongs.add(shuffled(hidden).take(range(2, max(2, shown.length))).toList());
+      }
+      final halves = [mirror, ...wrongs];
+      if (halves.map(cellsKey).toSet().length != halves.length) continue;
+      final order = shuffled(List.generate(halves.length, (i) => i));
+      return KolamPuzzle(
+        n: n,
+        vertical: vertical,
+        shown: shown,
+        options: [for (final i in order) ([...shown, ...halves[i]]..sort())],
+        answer: order.indexOf(0),
+      );
+    }
+  }
+
   Puzzle make(World w, int level) => switch (w) {
+        World.kolam => kolam(level),
         World.turn => turn(level),
         World.count => count(level),
         World.balance => balance(level),
@@ -366,6 +408,15 @@ class Gen {
 List<int> rot90(List<int> cells) => (cells.map((i) => (i % 3) * 3 + (2 - i ~/ 3)).toList()..sort());
 List<int> mirrorCells(List<int> cells) => (cells.map((i) => (i ~/ 3) * 3 + (2 - i % 3)).toList()..sort());
 String cellsKey(List<int> cells) => (List.of(cells)..sort()).join(',');
+int kolamMirror(int n, bool vertical, int c) {
+  final x = c % n, y = c ~/ n;
+  return vertical ? y * n + (n - 1 - x) : (n - 1 - y) * n + x;
+}
+
+List<int> kolamShownSide(int n, bool vertical) => [
+      for (var c = 0; c < n * n; c++)
+        if ((vertical ? c % n : c ~/ n) < n ~/ 2) c,
+    ];
 List<List<int>> rotations(List<int> cells) {
   final out = [List.of(cells)..sort()];
   for (var i = 0; i < 3; i++) {
@@ -378,7 +429,7 @@ List<List<int>> allTransforms(List<int> cells) => [...rotations(cells), ...rotat
 
 // ---------- Brain Sprint ----------
 const kSprintSeconds = 60;
-const kSprintWorlds = [World.pattern, World.number, World.odd, World.size, World.turn, World.count, World.balance];
+const kSprintWorlds = [World.pattern, World.number, World.odd, World.size, World.turn, World.count, World.balance, World.kolam];
 int sprintLevel(int correct) => min(3, correct ~/ 4);
 Puzzle makeSprintPuzzle(int correct, Gen g) => g.make(g.pick(kSprintWorlds), sprintLevel(correct));
 int sprintPoints(int combo) => 10 + 5 * min(combo - 1, 4);
@@ -519,6 +570,7 @@ String puzzleKey(Puzzle p) => switch (p) {
       TurnPuzzle q => 't${q.target}${q.options}',
       CountPuzzle q => 'c${q.items.map((t) => t.key)}${q.options}',
       BalancePuzzle q => 'b${q.items}${q.rank}${q.ask}',
+      KolamPuzzle q => 'k${q.vertical}${q.shown}${q.options}',
     };
 
 int starsFor(int mistakes) => mistakes == 0 ? 3 : (mistakes <= 2 ? 2 : 1);

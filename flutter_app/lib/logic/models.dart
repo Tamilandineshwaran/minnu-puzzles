@@ -36,7 +36,7 @@ class Category extends Named {
   final List<Item> items;
 }
 
-enum World { pattern, number, odd, size, maze, grid, turn, count, balance }
+enum World { pattern, number, odd, size, maze, grid, turn, count, balance, kolam }
 
 /// easy, medium, hard, master
 const kLevels = 4;
@@ -150,6 +150,18 @@ class Scale {
 }
 
 enum BalanceAsk { heavier, heaviest, lightest }
+
+/// Finish the kolam: the shown half is drawn on an n x n dot grid; each option
+/// is a whole kolam, and the right one is the mirror image across [vertical] or
+/// horizontal centre line.
+class KolamPuzzle extends Puzzle {
+  const KolamPuzzle({required this.n, required this.vertical, required this.shown, required this.options, required this.answer});
+  final int n;
+  final bool vertical;
+  final List<int> shown; // filled dots on the shown half
+  final List<List<int>> options; // whole kolams
+  final int answer;
+}
 
 class BalancePuzzle extends Puzzle {
   const BalancePuzzle({required this.items, required this.scales, required this.ask, required this.options, required this.answer, required this.rank});

@@ -12,6 +12,9 @@ dependencies:
   shared_preferences: ^2.3.0   # saves stars and language on the device only
   audioplayers: ^6.1.0         # plays the bundled sound effects (offline)
   flutter_tts: ^4.2.0          # reads questions aloud with the phone's own voice (offline once the voice is on the phone)
+  google_mobile_ads: ^9.3.0    # child-safe AdMob ads on menu screens (G-rated, never personalised)
+  in_app_purchase: ^3.3.2      # one-time "remove ads" purchase in the parents area
+  in_app_purchase_android: ^0.5.5
 
 dev_dependencies:
   flutter_test:

@@ -81,6 +81,7 @@ class _SprintScreenState extends State<SprintScreen> {
 
   void _right([Bi? extra]) {
     final s = AppScope.of(context);
+    AppScope.of(context).logSolved();
     combo++;
     correct++;
     hops++;

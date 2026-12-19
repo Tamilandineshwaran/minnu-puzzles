@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../services/ads.dart';
 import '../l10n/strings.dart';
 import '../logic/models.dart';
 import 'art.dart';
@@ -18,6 +19,7 @@ const _icons = {
   World.turn: '🔄',
   World.count: '🍎',
   World.balance: '⚖️',
+  World.kolam: '🪷',
 };
 const _deco = ['🌴', '🌺', '🛕', '🪷', '🌾', '🏡', '🥥', '🦚', '🌳'];
 const _xs = [.22, .52, .80, .54, .24, .50, .78, .50, .22];
@@ -66,6 +68,7 @@ class _WorldsScreenState extends State<WorldsScreen> {
       });
     }
     return Scaffold(
+      bottomNavigationBar: s.ads.banner(AdPlace.journey),
       body: SafeArea(
         child: Column(children: [
           const TopBar(title: Str.journey),

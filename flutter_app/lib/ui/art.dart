@@ -233,6 +233,68 @@ class _LampPainter extends CustomPainter {
 }
 
 /// A 3x3 dot picture for the "Turn it" puzzles.
+/// A kolam on a dot grid. With [hideOther], the half to finish is shaded with a "?".
+class KolamPicture extends StatelessWidget {
+  const KolamPicture({super.key, required this.n, required this.cells, required this.vertical, this.hideOther = false, this.size = 110});
+  final int n;
+  final List<int> cells;
+  final bool vertical, hideOther;
+  final double size;
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _KolamPainter(n, cells.toSet(), vertical, hideOther));
+}
+
+class _KolamPainter extends CustomPainter {
+  _KolamPainter(this.n, this.cells, this.vertical, this.hide);
+  final int n;
+  final Set<int> cells;
+  final bool vertical, hide;
+  @override
+  void paint(Canvas c, Size size) {
+    c.scale(size.width / 100);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 100, 100), const Radius.circular(10)), Paint()..color = const Color(0xFF8B2E1A));
+    bool hidden(int i) => hide && (vertical ? i % n >= n ~/ 2 : i ~/ n >= n ~/ 2);
+    if (hide) {
+      c.drawRect(vertical ? const Rect.fromLTWH(50, 0, 50, 100) : const Rect.fromLTWH(0, 50, 100, 50), Paint()..color = const Color(0x8CC9705A));
+      final tp = TextPainter(
+        text: const TextSpan(text: '?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(c, (vertical ? const Offset(75, 50) : const Offset(50, 75)) - Offset(tp.width / 2, tp.height / 2));
+    }
+    final g = 100 / n;
+    for (var i = 0; i < n * n; i++) {
+      final x = (i % n) * g + g / 2, y = (i ~/ n) * g + g / 2, r = g * .42;
+      if (cells.contains(i) && !hidden(i)) {
+        final petal = Path()
+          ..moveTo(x, y - r)
+          ..quadraticBezierTo(x + r * .9, y - r * .9, x + r, y)
+          ..quadraticBezierTo(x + r * .9, y + r * .9, x, y + r)
+          ..quadraticBezierTo(x - r * .9, y + r * .9, x - r, y)
+          ..quadraticBezierTo(x - r * .9, y - r * .9, x, y - r)
+          ..close();
+        c.drawPath(petal, Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = g * .09
+          ..strokeJoin = StrokeJoin.round);
+        c.drawCircle(Offset(x, y), g * .12, Paint()..color = const Color(0xFFFFD84D));
+      } else {
+        c.drawCircle(Offset(x, y), g * .07, Paint()..color = const Color(0xCCFFFFFF));
+      }
+    }
+    final line = Paint()
+      ..color = const Color(0xFFFFD84D)
+      ..strokeWidth = 1.6;
+    for (var d = 2.0; d < 98; d += 7) {
+      c.drawLine(vertical ? Offset(50, d) : Offset(d, 50), vertical ? Offset(50, d + 4) : Offset(d + 4, 50), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_KolamPainter old) => old.cells != cells || old.hide != hide || old.vertical != vertical;
+}
+
 class TurnPicture extends StatelessWidget {
   const TurnPicture(this.cells, this.color, {super.key, this.size = 72});
   final List<int> cells;

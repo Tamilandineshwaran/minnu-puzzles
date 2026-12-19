@@ -143,7 +143,7 @@ void main() {
     expect(kStickers.length, 24);
     expect(kStickers.map((s) => s.emoji).toSet().length, 24);
     expect(rankFor(0).index, 0);
-    expect(kMaxStars, 108);
+    expect(kMaxStars, 120);
     expect(rankFor(20).index, 1);
     expect(rankFor(108).index, kRanks.length - 1);
     expect(rankFor(108).next, isNull);
@@ -262,6 +262,48 @@ void main() {
         }
         expect(steps, solveMaze(m));
       }
+    }
+  });
+
+  test('kolam: answer mirrors the shown half, the unflipped copy is a trap', () {
+    for (var lvl = 0; lvl < kLevels; lvl++) {
+      for (final sd in seeds.take(40)) {
+        for (final p in makeRound(World.kolam, lvl, sd).cast<KolamPuzzle>()) {
+          final want = [...p.shown, for (final c in p.shown) kolamMirror(p.n, p.vertical, c)];
+          expect(cellsKey(p.options[p.answer]), cellsKey(want));
+          expect(p.options.map(cellsKey).toSet().length, p.options.length);
+          expect(p.options.length, lvl < 2 ? 3 : 4);
+          final copy = [...p.shown, for (final c in p.shown) p.vertical ? c + p.n ~/ 2 : c + (p.n ~/ 2) * p.n];
+          expect(p.options.any((o) => cellsKey(o) == cellsKey(copy)), isTrue);
+          for (final o in p.options) {
+            final side = kolamShownSide(p.n, p.vertical).toSet();
+            expect(cellsKey(o.where(side.contains).toList()), cellsKey(p.shown));
+          }
+        }
+      }
+    }
+  });
+
+  test('Tamil numerals, festival dates and the weekly summary', () {
+    expect(tamilDigits(10), '௧௦');
+    expect(tamilDigits(7), '௭');
+    expect(festivalFor('auto', DateTime(2027, 1, 15)), Festival.pongal);
+    expect(festivalFor('auto', DateTime(2027, 1, 18)), isNull);
+    expect(festivalFor('off', DateTime(2027, 1, 15)), isNull);
+    expect(festivalFor('deepavali', DateTime(2027, 6, 1)), Festival.deepavali);
+    final log = {
+      '2026-12-19': DayLog('2026-12-19', rounds: 2, solved: 9, mistakes: 1),
+      '2026-12-12': DayLog('2026-12-12', rounds: 5, solved: 20),
+      '2026-12-14': DayLog('2026-12-14', rounds: 1, solved: 4),
+    };
+    final wk = weekSummary(log, DateTime(2026, 12, 19));
+    expect(wk.days.length, 7);
+    expect(wk.daysPlayed, 2);
+    expect(wk.rounds, 3);
+    expect(wk.solved, 13);
+    expect(DayLog.decode(log['2026-12-19']!.encode())!.solved, 9);
+    for (final w in World.values) {
+      expect(kSkills[w], isNotNull);
     }
   });
 }

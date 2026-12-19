@@ -24,9 +24,21 @@ class Str {
   static const open = ('திற', 'Open');
   static const reset = ('முன்னேற்றத்தை அழி', 'Clear progress');
   static const privacy = (
-    'விளம்பரம் இல்லை. இணையம் தேவையில்லை. எந்தத் தகவலும் சேகரிக்கப்படுவதில்லை. நட்சத்திரங்கள் இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.',
-    'No ads. No internet needed. No data collected. Stars are saved on this device only.'
+    'விளையாட இணையம் தேவையில்லை. இணையம் இருக்கும்போது, Google AdMob குழந்தைகளுக்கு ஏற்ற விளம்பரங்களைக் காட்டும்: G மதிப்பீடு, தனிப்பயனாக்கம் இல்லை, விளம்பர ID இல்லை. விளம்பரங்கள் மெனு திரைகளிலும் சுற்றுகளுக்கு இடையிலும் மட்டும், புதிரின் நடுவில் ஒருபோதும் இல்லை. முன்னேற்றம் இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.',
+    'Games work without internet. When online, the app shows child-safe ads from Google AdMob: rated G, never personalised, no advertising ID. Ads sit on menu screens and between rounds, never in the middle of a puzzle. Progress is saved on this device only.'
   );
+  static const bonus = ('🎬 கூடுதல் ஸ்டிக்கர் (சிறிய விளம்பரம்)', '🎬 Bonus sticker (short ad)');
+  static const bonusTitle = ('இது ஒரு விளம்பரம்', 'This is an ad');
+  static const bonusText = ('ஒரு சிறிய வீடியோ விளம்பரம் வரும். முடிந்ததும் உனக்கு ஒரு கூடுதல் ஸ்டிக்கர்!', 'A short video ad will play. When it ends, you get a bonus sticker!');
+  static const watch = ('பார்', 'Watch');
+  static const noThanks = ('வேண்டாம்', 'No thanks');
+  static const bonusGot = ('கூடுதல் ஸ்டிக்கர் கிடைத்தது!', 'Bonus sticker!');
+  static const adsTitle = ('விளம்பரங்கள்', 'Ads');
+  static const removeAds = ('எல்லா விளம்பரங்களையும் நீக்கு', 'Remove all ads');
+  static const removeAdsNote = ('ஒருமுறை வாங்கினால் போதும். இந்த Google கணக்கில் விளம்பரங்கள் இனி வராது.', 'One purchase, and ads never show again on this Google account.');
+  static const restore = ('வாங்கியதை மீட்டெடு', 'Restore purchase');
+  static const adsOff = ('விளம்பரங்கள் இல்லை. நன்றி!', 'Ads are off. Thank you!');
+  static const notOnSale = ('ஆப் Google Play-ல் வந்ததும் கிடைக்கும்.', 'Available once the app is on Google Play.');
 
   static const daily = ('இன்றைய புதிர் கலவை', "Today's puzzle mix");
   static const dailySub = ('5 புதிய புதிர்கள்', '5 new puzzles');
@@ -50,6 +62,19 @@ class Str {
   static const moreTo = ('இன்னும்', 'more to');
   static const home = ('முகப்பு', 'Home');
   static const sprint = ('மூளை ஓட்டம்', 'Brain Sprint');
+  static const tamilNum = ('தமிழ் எண்கள் (௧ ௨ ௩)', 'Tamil numerals (௧ ௨ ௩)');
+  static const tamilNumNote = ('தமிழில் விளையாடும்போது எண்கள் ௧ ௨ ௩ என்று தெரியும்.', 'When playing in Tamil, numbers show as ௧ ௨ ௩.');
+  static const festTitle = ('பண்டிகை அலங்காரம்', 'Festival look');
+  static const festOptions = [('auto', ('தானாக (பொங்கல்)', 'Automatic (Pongal)')), ('off', ('இல்லை', 'Off')), ('pongal', ('பொங்கல்', 'Pongal')), ('deepavali', ('தீபாவளி', 'Deepavali'))];
+  static const happyPongal = ('இனிய பொங்கல் வாழ்த்துகள்!', 'Happy Pongal!');
+  static const happyDeepavali = ('இனிய தீபாவளி வாழ்த்துகள்!', 'Happy Deepavali!');
+  static const progress = ('இந்த வாரம்', 'This week');
+  static const wkDays = ('விளையாடிய நாட்கள்', 'Days played');
+  static const wkRounds = ('முடித்த சுற்றுகள்', 'Rounds finished');
+  static const wkSolved = ('தீர்த்த புதிர்கள்', 'Puzzles solved');
+  static const skills = ('திறன்கள்', 'Skills');
+  static const strongest = ('பலம்', 'Strongest');
+  static const practiseNext = ('அடுத்து பயிற்சி', 'Practise next');
   static const harder = ('நீ அசத்துகிறாய்! இப்போது கொஞ்சம் கடினம்!', "You're on fire! Here comes a harder one!");
   static const journey = ('மின்னுவின் பயணம்', "Minnu's journey");
   static const pickLevel = ('ஒரு நிலையைத் தேர்ந்தெடு', 'Pick a level');
@@ -81,6 +106,7 @@ class Str {
     World.turn: ('சுழல் படம்', 'Turn it'),
     World.count: ('எண்ணு', 'Count'),
     World.balance: ('தராசு', 'Balance'),
+    World.kolam: ('கோலம்', 'Kolam'),
   };
 
   static Bi ask(Puzzle p) => switch (p) {
@@ -107,6 +133,7 @@ class Str {
             BalanceAsk.heaviest => ('தராசுகளைப் பார். எது மிகக் கனமானது?', 'Look at the scales. Which is the heaviest?'),
             BalanceAsk.lightest => ('தராசுகளைப் பார். எது மிக இலேசானது?', 'Look at the scales. Which is the lightest?'),
           },
+        KolamPuzzle() => ('இரண்டு பக்கமும் ஒன்றுபோல் இருக்கும் கோலம் எது?', 'Which kolam is the same on both sides?'),
       };
 
   static Bi oddExplain(OddPuzzle p) {

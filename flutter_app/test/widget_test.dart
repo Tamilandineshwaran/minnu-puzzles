@@ -18,8 +18,34 @@ import 'package:minnu_puzzles/ui/art.dart';
 import 'package:minnu_puzzles/ui/worlds_screen.dart';
 import 'package:minnu_puzzles/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:minnu_puzzles/services/ads.dart';
+import 'package:minnu_puzzles/services/ad_free.dart';
+import 'package:minnu_puzzles/ui/home_screen.dart';
+import 'package:minnu_puzzles/ui/result_screen.dart';
 
 DateTime fakeNow = DateTime(2026, 12, 19, 17, 30);
+
+class FakeAds extends Ads {
+  int rounds = 0, breakShown = 0, bonusPlayed = 0;
+  bool isOff = false, bonus = true;
+  @override
+  Widget? banner(AdPlace place) => isOff ? null : SizedBox(key: Key('banner-${place.name}'), height: 50);
+  @override
+  void roundFinished() => rounds++;
+  @override
+  Future<void> maybeShowBreakAd() async {
+    if (!isOff && rounds % kRoundsBetweenBreakAds == 0) breakShown++;
+  }
+  @override
+  bool get bonusReady => bonus && !isOff;
+  @override
+  Future<bool> playBonus() async {
+    bonusPlayed++;
+    return true;
+  }
+  @override
+  set off(bool v) => isOff = v;
+}
 
 Future<AppState> freshState() async {
   Sfx.enabled = false; // no audio plugin in tests
@@ -56,6 +82,8 @@ Future<void> solve(WidgetTester tester, Puzzle p) async {
       await tester.tap(find.byKey(Key('opt-${q.answer}')));
     case BalancePuzzle q:
       await tester.tap(find.byKey(Key('opt-${q.answer}')));
+    case KolamPuzzle q:
+      await tester.tap(find.byKey(Key('opt-${q.answer}')));
     case GridPuzzle q:
       for (var i = 0; i < q.puzzle.length; i++) {
         if (q.puzzle[i] != null) continue;
@@ -79,6 +107,94 @@ Widget host(AppState s, Widget child) =>
     AppScope(state: s, child: MaterialApp(theme: buildTheme(Brightness.light), home: child));
 
 void main() {
+  testWidgets('ads: banners on menu screens only, a break ad only between rounds, bonus video only on a yes', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    final ads = FakeAds();
+    s.attachMoney(ads, AdFreeNotOnSale());
+    await tester.pumpWidget(host(s, const HomeScreen()));
+    expect(find.byKey(const Key('banner-home')), findsOneWidget);
+    await tester.pumpWidget(KeyedSubtree(key: UniqueKey(), child: host(s, const PlayScreen(world: World.odd, level: 0, seed: 5))));
+    expect(find.byKey(const Key('banner-home')), findsNothing);
+    expect(find.byWidgetPredicate((w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('banner')), findsNothing);
+    // three finished rounds, then leaving the result screen may show one break ad
+    for (var i = 0; i < 3; i++) {
+      s.finishRound(World.odd, 0, 0);
+    }
+    expect(ads.rounds, 3);
+    final reward = s.finishRound(World.odd, 0, 0);
+    ads.rounds = 3;
+    await tester.pumpWidget(KeyedSubtree(key: UniqueKey(), child: host(s, ResultScreen(world: World.odd, level: 0, reward: reward))));
+    await tester.pump(const Duration(seconds: 2));
+    final before = s.stickers.length;
+    await tester.tap(find.byKey(const Key('bonus-video')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bonus-no')));
+    await tester.pumpAndSettle();
+    expect(ads.bonusPlayed, 0);
+    await tester.tap(find.byKey(const Key('bonus-video')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bonus-yes')));
+    await tester.pumpAndSettle();
+    expect(ads.bonusPlayed, 1);
+    expect(s.stickers.length, before + 1);
+    expect(find.byKey(const Key('bonus-got')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('done-home')));
+    await tester.pumpAndSettle();
+    expect(ads.breakShown, 1);
+  });
+
+  testWidgets('ad-free purchase turns every banner off', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    final ads = FakeAds();
+    s.attachMoney(ads, AdFreeNotOnSale(owned: true));
+    await tester.pumpWidget(host(s, const HomeScreen()));
+    expect(find.byKey(const Key('banner-home')), findsNothing);
+  });
+
+  testWidgets('parents see this week, the skills, and can switch on Tamil numerals and a festival', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    s.logSolved();
+    s.logSolved();
+    s.finishRound(World.kolam, 0, 1);
+    s.finishRound(World.number, 0, 0);
+    await tester.pumpWidget(host(s, const ParentsScreen()));
+    final q = tester.widget<Text>(find.byKey(const Key('gate-q'))).data!;
+    final nums = RegExp(r'(\d+) \+ (\d+)').firstMatch(q)!;
+    await tester.enterText(find.byKey(const Key('gate-answer')), '${int.parse(nums[1]!) + int.parse(nums[2]!)}');
+    await tester.tap(find.byKey(const Key('gate-open')));
+    await tester.pump();
+    expect(find.descendant(of: find.byKey(const Key('wk-solved')), matching: find.text('2')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('wk-rounds')), matching: find.text('2')), findsOneWidget);
+    expect(find.textContaining(kSkills[World.number]!.$1), findsWidgets);
+    await tester.ensureVisible(find.byKey(const Key('tamil-num')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tamil-num')));
+    await tester.pump();
+    expect(s.tamilNum, isTrue);
+    expect(s.nf(12), '௧௨');
+    s.setEnglish(true);
+    expect(s.nf(12), '12');
+    await tester.ensureVisible(find.byKey(const Key('fest-deepavali')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('fest-deepavali')));
+    await tester.pump();
+    expect(s.festival, Festival.deepavali);
+  });
+
+  testWidgets('number puzzles show Tamil numerals when switched on', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    s.setTamilNum(true);
+    const seed = 31;
+    final p = makeRound(World.count, 0, seed).first as CountPuzzle;
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.count, level: 0, seed: seed)));
+    await tester.pump();
+    expect(find.text(tamilDigits(p.options[p.answer])), findsOneWidget);
+  });
+
   testWidgets('journey map marks the next world and opens its levels', (tester) async {
     bigScreen(tester);
     final s = await freshState();
@@ -295,6 +411,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('gate-answer')), '${int.parse(nums[1]!) + int.parse(nums[2]!)}');
     await tester.tap(find.byKey(const Key('gate-open')));
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('reset')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('reset')));
     await tester.pump();
     expect(s.stars(World.odd, 0), 0);
@@ -303,7 +421,7 @@ void main() {
   testWidgets('every new world plays at every level, including master', (tester) async {
     bigScreen(tester);
     final s = await freshState();
-    for (final w in [World.turn, World.count, World.balance, World.pattern, World.number]) {
+    for (final w in [World.turn, World.count, World.balance, World.kolam, World.pattern, World.number]) {
       for (var lvl = 0; lvl < kLevels; lvl++) {
         final seed = 100 + lvl;
         final round = makeRound(w, lvl, seed);

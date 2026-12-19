@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../services/ads.dart';
 import '../l10n/strings.dart';
 import '../logic/rewards.dart';
 import 'common.dart';
@@ -38,6 +39,7 @@ class _StickerScreenState extends State<StickerScreen> {
           ),
         );
     return Scaffold(
+      bottomNavigationBar: s.ads.banner(AdPlace.stickers),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(14), physics: dragging ? const NeverScrollableScrollPhysics() : null, children: [
           const TopBar(title: Str.stickers),

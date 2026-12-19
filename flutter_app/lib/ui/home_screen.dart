@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../services/ads.dart';
 import '../l10n/strings.dart';
 import '../logic/rewards.dart';
 import 'art.dart';
@@ -20,6 +21,7 @@ class HomeScreen extends StatelessWidget {
     final s = AppScope.of(context);
     void open(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     return Scaffold(
+      bottomNavigationBar: s.ads.banner(AdPlace.home),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(14), children: [
           const TopBar(showBack: false),
@@ -37,6 +39,23 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          if (s.festival != null) ...[
+            Container(
+              key: const Key('festival'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: LinearGradient(
+                    colors: s.festival == Festival.pongal ? const [Color(0xFFFFCF3F), Color(0xFFFF8A5C)] : const [Color(0xFFFFD84D), Color(0xFFFF6B4A)]),
+              ),
+              child: Text(
+                s.festival == Festival.pongal ? '🌾🍯 ${s.t(Str.happyPongal)} 🌞🎋' : '🪔✨ ${s.t(Str.happyDeepavali)} 🎆🪔',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF3A1D00)),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           Row(children: [
             Expanded(
               child: _Tile(

@@ -46,5 +46,6 @@ Color worldColor(World? w) => switch (w) {
       World.turn => const Color(0xFF0097A7),
       World.count => const Color(0xFFD64550),
       World.balance => const Color(0xFF5B5BD6),
+      World.kolam => const Color(0xFFB5483A),
       null => kSea,
     };

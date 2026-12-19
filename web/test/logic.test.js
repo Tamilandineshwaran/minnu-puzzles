@@ -111,7 +111,7 @@ test('rewards: stickers unique, ranks climb, daily mix repeatable', () => {
   assert.strictEqual(L.rankFor(20).index, 1);
   assert.strictEqual(L.rankFor(108).index, L.RANKS.length - 1);
   assert.strictEqual(L.rankFor(108).next, null);
-  assert.strictEqual(L.MAX_STARS, 108);
+  assert.strictEqual(L.MAX_STARS, 120);
   assert.strictEqual(L.rankFor(5).toNext, 15);
   assert.strictEqual(L.nextSticker([]).id, 0);
   assert.strictEqual(L.nextSticker([0, 1]).id, 2);
@@ -194,4 +194,36 @@ test('maze hint: following the hint always reaches the lamp', () => {
     while (!(x === m.n - 1 && y === m.n - 1)) { const d = L.mazeNextDir(m, x, y); assert.ok(L.canMove(m, x, y, d)); x += D[d][0]; y += D[d][1]; steps++; }
     assert.strictEqual(steps, L.solveMaze(m));
   }
+});
+
+test('kolam: the answer is the mirror image, the unflipped copy is a trap, at every level', () => {
+  for (let level = 0; level < L.LEVELS; level++) {
+    for (let seed = 1; seed <= 40; seed++) {
+      for (const p of L.makeRound('kolam', level, seed)) {
+        const want = [...p.shown, ...p.shown.map((c) => L.kolamMirror(p.n, p.axis, c))];
+        assert.equal(L.cellsKey(p.options[p.answer]), L.cellsKey(want));
+        assert.equal(new Set(p.options.map(L.cellsKey)).size, p.options.length);
+        assert.equal(p.options.length, level === 0 || level === 1 ? 3 : 4);
+        const half = p.axis === 'v' ? (c) => c % p.n < p.n / 2 : (c) => Math.floor(c / p.n) < p.n / 2;
+        for (const o of p.options) assert.equal(L.cellsKey(o.filter(half)), L.cellsKey(p.shown));
+        const copy = p.shown.map((c) => (p.axis === 'v' ? c + p.n / 2 : c + (p.n / 2) * p.n));
+        assert.ok(p.options.some((o) => L.cellsKey(o) === L.cellsKey([...p.shown, ...copy])), 'copy trap present');
+      }
+    }
+  }
+});
+
+test('Tamil numerals, festival dates and the weekly summary', () => {
+  assert.equal(L.tamilDigits(10), '௧௦');
+  assert.equal(L.tamilDigits(7), '௭');
+  assert.equal(L.festivalFor('auto', new Date(2027, 0, 15)), 'pongal');
+  assert.equal(L.festivalFor('auto', new Date(2027, 0, 18)), null);
+  assert.equal(L.festivalFor('off', new Date(2027, 0, 15)), null);
+  assert.equal(L.festivalFor('deepavali', new Date(2027, 5, 1)), 'deepavali');
+  const wk = L.weekSummary({ '2026-12-19': { rounds: 2, solved: 9, mistakes: 1 }, '2026-12-12': { rounds: 5, solved: 20 }, '2026-12-14': { rounds: 1, solved: 4, mistakes: 0 } }, new Date(2026, 11, 19));
+  assert.equal(wk.days.length, 7);
+  assert.equal(wk.daysPlayed, 2); // the 12th is older than 7 days
+  assert.equal(wk.rounds, 3);
+  assert.equal(wk.solved, 13);
+  for (const w of L.WORLDS) assert.ok(L.SKILLS[w], w);
 });

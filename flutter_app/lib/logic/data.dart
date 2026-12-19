@@ -57,5 +57,5 @@ const kCategories = <Category>[
 
 const kRoundLength = <World, int>{
   World.pattern: 5, World.number: 5, World.odd: 5, World.size: 5, World.maze: 3, World.grid: 3,
-  World.turn: 5, World.count: 5, World.balance: 5,
+  World.turn: 5, World.count: 5, World.balance: 5, World.kolam: 5,
 };

@@ -9,6 +9,7 @@ import 'play_screen.dart';
 import 'sfx.dart';
 import 'theme.dart';
 import 'worlds_screen.dart';
+import '../logic/rewards.dart';
 
 /// End of a round: stars pop in, a new sticker, rank progress and,
 /// after a while of play, a gentle break reminder.
@@ -40,8 +41,38 @@ class _ResultScreenState extends State<ResultScreen> {
     });
   }
 
-  void _play(int level) => Navigator.of(context)
-      .pushReplacement(MaterialPageRoute(builder: (_) => PlayScreen(world: widget.world, level: level)));
+  Sticker? bonusSticker;
+
+  /// Leaving the result screen is the one place a full-screen ad may show,
+  /// at most every few rounds (see services/ads.dart).
+  Future<void> _leave(void Function(NavigatorState nav) go) async {
+    final nav = Navigator.of(context);
+    await AppScope.of(context).ads.maybeShowBreakAd();
+    if (mounted) go(nav);
+  }
+
+  void _play(int level) => _leave((nav) => nav.pushReplacement(MaterialPageRoute(builder: (_) => PlayScreen(world: widget.world, level: level))));
+
+  Future<void> _bonus() async {
+    final s = AppScope.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(s.t(Str.bonusTitle)),
+        content: Text(s.t(Str.bonusText)),
+        actions: [
+          TextButton(key: const Key('bonus-no'), onPressed: () => Navigator.of(d).pop(false), child: Text(s.t(Str.noThanks))),
+          FilledButton(key: const Key('bonus-yes'), onPressed: () => Navigator.of(d).pop(true), child: Text(s.t(Str.watch))),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    if (await s.ads.playBonus() && mounted) {
+      final st = s.addBonusSticker();
+      Sfx.sticker(s.sound);
+      setState(() => bonusSticker = st);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +148,13 @@ class _ResultScreenState extends State<ResultScreen> {
                   ])
                 else
                   Text(s.t(Str.allStickers), style: const TextStyle(fontWeight: FontWeight.w800)),
+                if (bonusSticker != null)
+                  Text('${bonusSticker!.emoji} ${s.t(Str.bonusGot)}', key: const Key('bonus-got'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))
+                else if (s.ads.bonusReady && nextSticker(s.stickers) != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: OutlinedButton(key: const Key('bonus-video'), onPressed: _bonus, child: Text(s.t(Str.bonus))),
+                  ),
                 const SizedBox(height: 14),
                 const RankCard(),
                 const SizedBox(height: 16),
@@ -137,9 +175,9 @@ class _ResultScreenState extends State<ResultScreen> {
                   OutlinedButton(
                     key: const Key('done-home'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size(48, 52)),
-                    onPressed: () => widget.world == null
-                        ? Navigator.of(context).popUntil((route) => route.isFirst)
-                        : Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const WorldsScreen())),
+                    onPressed: () => _leave((nav) => widget.world == null
+                        ? nav.popUntil((route) => route.isFirst)
+                        : nav.pushReplacement(MaterialPageRoute(builder: (_) => const WorldsScreen()))),
                     child: Text(s.t(widget.world == null ? Str.home : Str.pick)),
                   ),
                 ]),

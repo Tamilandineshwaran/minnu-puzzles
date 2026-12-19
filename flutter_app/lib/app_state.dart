@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -5,6 +7,8 @@ import 'l10n/strings.dart';
 import 'logic/generators.dart';
 import 'logic/models.dart';
 import 'logic/rewards.dart';
+import 'services/ad_free.dart';
+import 'services/ads.dart';
 
 /// What a finished round gave the child.
 class RoundReward {
@@ -35,6 +39,12 @@ class AppState extends ChangeNotifier {
     sprintBest = _prefs.getInt('sprintBest') ?? 0;
     readAloud = _prefs.getBool('readAloud') ?? true;
     _seen = (_prefs.getStringList('seenDemo') ?? const []).toSet();
+    tamilNum = _prefs.getBool('tamilNum') ?? false;
+    fest = _prefs.getString('fest') ?? 'auto';
+    for (final e in _prefs.getStringList('log') ?? const <String>[]) {
+      final d = DayLog.decode(e);
+      if (d != null) log[d.key] = d;
+    }
     for (final e in _prefs.getStringList('garden') ?? const <String>[]) {
       final p = e.split(':');
       if (p.length == 3) garden[int.parse(p[0])] = (double.parse(p[1]), double.parse(p[2]));
@@ -48,6 +58,66 @@ class AppState extends ChangeNotifier {
   late bool sound;
   final Map<World, List<int>> _stars = {};
   late List<int> stickers;
+
+  /// Ads and the remove-ads purchase. No ads until main() attaches real ones.
+  Ads ads = NoAds();
+  AdFree adFree = AdFreeNotOnSale();
+
+  void attachMoney(Ads a, AdFree f) {
+    ads = a;
+    adFree = f;
+    a.off = f.owned;
+    f.addListener(() {
+      a.off = f.owned;
+      notifyListeners();
+    });
+    a.addListener(notifyListeners);
+  }
+
+  /// One extra sticker for a bonus video the child chose to watch.
+  Sticker? addBonusSticker() {
+    final st = nextSticker(stickers);
+    if (st == null) return null;
+    stickers.add(st.id);
+    _prefs.setStringList('stickers', stickers.map((e) => '$e').toList());
+    notifyListeners();
+    return st;
+  }
+  late bool tamilNum;
+  late String fest; // auto, off, pongal, deepavali
+  final Map<String, DayLog> log = {};
+
+  Festival? get festival => festivalFor(fest, now());
+  WeekSummary get week => weekSummary(log, now());
+
+  /// Writes a number in Tamil numerals when a parent turned that on and the game is in Tamil.
+  String nf(Object v) => tamilNum && !english ? tamilDigits(v) : '$v';
+
+  void setTamilNum(bool v) {
+    tamilNum = v;
+    _prefs.setBool('tamilNum', v);
+    notifyListeners();
+  }
+
+  void setFest(String v) {
+    fest = v;
+    _prefs.setString('fest', v);
+    notifyListeners();
+  }
+
+  void logSolved() => _log(solved: 1);
+
+  void _log({int rounds = 0, int solved = 0, int mistakes = 0}) {
+    final d = log.putIfAbsent(today, () => DayLog(today));
+    d.rounds += rounds;
+    d.solved += solved;
+    d.mistakes += mistakes;
+    final keys = log.keys.toList()..sort();
+    for (final k in keys.take(max(0, keys.length - 60))) {
+      log.remove(k); // two months is plenty
+    }
+    _prefs.setStringList('log', [for (final d in log.values) d.encode()]);
+  }
   /// Sticker id -> where it sits in the garden, as fractions of its width and height.
   final Map<int, (double, double)> garden = {};
 
@@ -135,10 +205,12 @@ class AppState extends ChangeNotifier {
       sprintBest = score;
       _prefs.setInt('sprintBest', score);
     }
-    return (isBest, _common(starsFor(0)));
+    return (isBest, _common(starsFor(0), 0));
   }
 
-  RoundReward _common(int s) {
+  RoundReward _common(int s, int mistakes) {
+    ads.roundFinished();
+    _log(rounds: 1, mistakes: mistakes);
     if (!days.contains(today)) {
       days.add(today);
       _prefs.setStringList('days', days);
@@ -166,7 +238,7 @@ class AppState extends ChangeNotifier {
         _prefs.setStringList('stars.${world.name}', list.map((e) => '$e').toList());
       }
     }
-    return _common(s);
+    return _common(s, mistakes);
   }
 
   void recordStars(World w, int level, int s) {
@@ -188,7 +260,8 @@ class AppState extends ChangeNotifier {
     dailyDone = '';
     sprintBest = 0;
     garden.clear();
-    for (final k in ['stickers', 'days', 'dailyDone', 'sprintBest', 'garden']) {
+    log.clear();
+    for (final k in ['stickers', 'days', 'dailyDone', 'sprintBest', 'garden', 'log']) {
       _prefs.remove(k);
     }
     notifyListeners();

@@ -105,7 +105,7 @@ class _PlayScreenState extends State<PlayScreen> {
     if (!demo) mistakes++;
     wrongs++;
     final p = puzzles[index];
-    final pick = p is PatternPuzzle || p is NumberPuzzle || p is OddPuzzle || p is TurnPuzzle || p is CountPuzzle || p is BalancePuzzle;
+    final pick = p is PatternPuzzle || p is NumberPuzzle || p is OddPuzzle || p is TurnPuzzle || p is CountPuzzle || p is BalancePuzzle || p is KolamPuzzle;
     if (pick && wrongs == 2) {
       final n = optionCount(p);
       final cand = [for (var i = 0; i < n; i++) if (i != answerOf(p) && !faded.contains(i)) i];
@@ -205,6 +205,7 @@ class _PlayScreenState extends State<PlayScreen> {
     }
     combo++;
     hops++;
+    s.logSolved();
     var msg = extra ?? Str.good[_rand.nextInt(Str.good.length)];
     if (extra == null && combo == 3) msg = Str.combo3;
     if (extra == null && combo == 5) msg = Str.combo5;
@@ -324,6 +325,7 @@ int optionCount(Puzzle p) => switch (p) {
       TurnPuzzle q => q.options.length,
       CountPuzzle q => q.options.length,
       BalancePuzzle q => q.options.length,
+      KolamPuzzle q => q.options.length,
       _ => 0,
     };
 
@@ -334,6 +336,7 @@ int answerOf(Puzzle p) => switch (p) {
       TurnPuzzle q => q.answer,
       CountPuzzle q => q.answer,
       BalancePuzzle q => q.answer,
+      KolamPuzzle q => q.answer,
       _ => -1,
     };
 
@@ -394,6 +397,16 @@ class _BouncingHandState extends State<_BouncingHand> with SingleTickerProviderS
 typedef RightFn = void Function([Bi? extra]);
 typedef WrongFn = void Function([Bi msg]);
 
+/// A big number, in Tamil numerals when a parent turned that on.
+class NumText extends StatelessWidget {
+  const NumText(this.value, {super.key, this.size = 32});
+  final int value;
+  final double size;
+  @override
+  Widget build(BuildContext context) =>
+      Text(AppScope.of(context).nf(value), semanticsLabel: '$value', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800));
+}
+
 /// The widget that plays one puzzle. Shared by rounds, today's mix and Brain Sprint.
 Widget puzzleView(Puzzle p, int index,
         {bool guide = false,
@@ -421,7 +434,16 @@ Widget puzzleView(Puzzle p, int index,
       CountPuzzle q => PickOneView(
           key: ValueKey(index),
           header: CountHeader(q),
-          options: [for (final o in q.options) Text('$o', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800))],
+          options: [for (final o in q.options) NumText(o)],
+          answer: q.answer,
+          guide: guide,
+          faded: faded,
+          onRight: onRight,
+          onWrong: onWrong),
+      KolamPuzzle q => PickOneView(
+          key: ValueKey(index),
+          header: Center(child: KolamPicture(n: q.n, cells: q.shown, vertical: q.vertical, hideOther: true, size: 150)),
+          options: [for (final o in q.options) KolamPicture(n: q.n, cells: o, vertical: q.vertical, size: 96)],
           answer: q.answer,
           guide: guide,
           faded: faded,
@@ -557,7 +579,7 @@ class _ChoiceViewState extends State<ChoiceView> {
   Widget _cell(Object? v, double size) {
     final english = AppScope.of(context).english;
     if (v is Token) return ShapeView(v, size: size, english: english);
-    return Text('$v', style: TextStyle(fontSize: size * 0.5, fontWeight: FontWeight.w800));
+    return Text(AppScope.of(context).nf(v!), semanticsLabel: '$v', style: TextStyle(fontSize: size * 0.5, fontWeight: FontWeight.w800));
   }
 
   @override

@@ -75,8 +75,8 @@
       ['🧦', 'socks', 'காலுறை'], ['🧢', 'cap', 'தொப்பி'], ['👟', 'shoe', 'காலணி']] },
   ].map((c) => ({ ...c, items: c.items.map(([e, en, ta]) => ({ e, en, ta })) }));
 
-  const WORLDS = ['pattern', 'number', 'odd', 'size', 'maze', 'grid', 'turn', 'count', 'balance'];
-  const ROUND_LENGTH = { pattern: 5, number: 5, odd: 5, size: 5, maze: 3, grid: 3, turn: 5, count: 5, balance: 5 };
+  const WORLDS = ['pattern', 'number', 'odd', 'size', 'maze', 'grid', 'turn', 'count', 'balance', 'kolam'];
+  const ROUND_LENGTH = { pattern: 5, number: 5, odd: 5, size: 5, maze: 3, grid: 3, turn: 5, count: 5, balance: 5, kolam: 5 };
 
   // ---------- 1. patterns ----------
   const PATTERN_UNITS = [['AB', 'AAB'], ['ABC', 'ABB', 'AABB'], ['ABCD', 'ABBC', 'ABAC'], ['ABCDE', 'AABBC', 'ABCAD']];
@@ -422,7 +422,45 @@
   }
 
   // ---------- rounds & scoring ----------
-  const MAKERS = { pattern: makePattern, number: makeNumber, odd: makeOdd, size: makeSize, maze: makeMaze, grid: makeGrid, turn: makeTurn, count: makeCount, balance: makeBalance };
+  const MAKERS = { pattern: makePattern, number: makeNumber, odd: makeOdd, size: makeSize, maze: makeMaze, grid: makeGrid, turn: makeTurn, count: makeCount, balance: makeBalance, kolam: makeKolam };
+
+  // ---------- kolam: finish the picture so both sides match ----------
+  // A dot grid (n x n). The shown half is drawn; each option is a whole kolam.
+  // The right one is the mirror image. Traps: the half copied without flipping,
+  // and (from medium) a mirror with one petal wrong.
+  const KOLAM_CFG = [
+    { n: 4, axes: ['v'], fill: [3, 4], opts: 3, near: 0 },
+    { n: 4, axes: ['v', 'h'], fill: [4, 5], opts: 3, near: 1 },
+    { n: 6, axes: ['v', 'h'], fill: [6, 8], opts: 4, near: 1 },
+    { n: 6, axes: ['v', 'h'], fill: [7, 9], opts: 4, near: 2 },
+  ];
+  function kolamMirror(n, axis, c) { const x = c % n, y = Math.floor(c / n); return axis === 'v' ? y * n + (n - 1 - x) : (n - 1 - y) * n + x; }
+  function kolamShift(n, axis, c) { return axis === 'v' ? c + n / 2 : c + (n / 2) * n; }
+  function kolamShownSide(n, axis) { const out = []; for (let c = 0; c < n * n; c++) { const x = c % n, y = Math.floor(c / n); if ((axis === 'v' ? x : y) < n / 2) out.push(c); } return out; }
+  const sortNum = (a) => a.slice().sort((p, q) => p - q);
+  function makeKolam(level, r) {
+    const cfg = KOLAM_CFG[level], n = cfg.n, axis = r.pick(cfg.axes);
+    const side = kolamShownSide(n, axis);
+    for (;;) {
+      const shown = sortNum(r.shuffle(side).slice(0, r.range(cfg.fill[0], cfg.fill[1])));
+      const mirror = shown.map((c) => kolamMirror(n, axis, c));
+      const copy = shown.map((c) => kolamShift(n, axis, c));
+      if (cellsKey(mirror) === cellsKey(copy)) continue; // the copy trap must look different
+      const hidden = side.map((c) => kolamMirror(n, axis, c));
+      const wrongs = [copy];
+      for (let k = 0; k < cfg.near; k++) {
+        const flip = r.pick(hidden);
+        const m = new Set(mirror); if (m.has(flip)) m.delete(flip); else m.add(flip);
+        wrongs.push([...m]);
+      }
+      while (wrongs.length < cfg.opts - 1) wrongs.push(r.shuffle(hidden).slice(0, r.range(2, Math.max(2, shown.length))));
+      const halves = [mirror, ...wrongs].map(sortNum);
+      const keys = new Set(halves.map(cellsKey));
+      if (keys.size !== halves.length) continue;
+      const order = r.shuffle(halves.map((_, i) => i));
+      return { type: 'kolam', n, axis, shown, options: order.map((i) => sortNum([...shown, ...halves[i]])), answer: order.indexOf(0) };
+    }
+  }
 
   function makeRound(world, level, seed) {
     const r = rng(seed);
@@ -440,8 +478,37 @@
   }
 
 
+  // ---------- Tamil numerals, festivals, parent summary ----------
+  const TAMIL_DIGITS = '௦௧௨௩௪௫௬௭௮௯';
+  // Writes the digits of a number in Tamil numerals (place value, as schools teach today).
+  const tamilDigits = (v) => String(v).replace(/[0-9]/g, (d) => TAMIL_DIGITS[+d]);
+  // Pongal falls on 14 or 15 January every year, so the theme runs 13-17 January.
+  // Deepavali moves with the moon, so parents switch it on by hand.
+  function festivalFor(setting, date) {
+    if (setting === 'pongal' || setting === 'deepavali') return setting;
+    if (setting === 'off') return null;
+    return date.getMonth() === 0 && date.getDate() >= 13 && date.getDate() <= 17 ? 'pongal' : null;
+  }
+  // The skill each world trains, for the parents' view.
+  const SKILLS = {
+    pattern: ['வரிசை கண்டறிதல்', 'Spotting patterns'], number: ['எண் அறிவு', 'Number sense'], odd: ['வகைப்படுத்துதல்', 'Sorting into groups'],
+    size: ['ஒப்பிட்டு வரிசைப்படுத்துதல்', 'Putting in order'], maze: ['முன்கூட்டியே திட்டமிடுதல்', 'Planning ahead'], grid: ['தர்க்க அறிவு', 'Logical deduction'],
+    turn: ['இட அறிவு', 'Seeing shapes turn'], count: ['எண்ணுதல்', 'Counting'], balance: ['ஒப்பிடுதல்', 'Comparing'], kolam: ['சமச்சீர்', 'Symmetry'],
+  };
+  // Totals for the last 7 days from a day-by-day log { 'YYYY-MM-DD': { rounds, solved, mistakes } }.
+  function weekSummary(log, now) {
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const k = dayKey(d), e = log[k] || {};
+      days.push({ key: k, rounds: e.rounds || 0, solved: e.solved || 0, mistakes: e.mistakes || 0 });
+    }
+    const sum = (f) => days.reduce((a, d) => a + d[f], 0);
+    return { days, daysPlayed: days.filter((d) => d.rounds > 0 || d.solved > 0).length, rounds: sum('rounds'), solved: sum('solved'), mistakes: sum('mistakes') };
+  }
+
   // ---------- rewards (shared rules with the Flutter app) ----------
-  const WORLD_COLORS = { pattern: '#ff6b4a', number: '#2a6fdb', odd: '#8e44ad', size: '#f77f00', maze: '#1f9d55', grid: '#e0457b', turn: '#0097a7', count: '#d64550', balance: '#5b5bd6', daily: '#0b6e69' };
+  const WORLD_COLORS = { pattern: '#ff6b4a', number: '#2a6fdb', odd: '#8e44ad', size: '#f77f00', maze: '#1f9d55', grid: '#e0457b', turn: '#0097a7', count: '#d64550', balance: '#5b5bd6', kolam: '#b5483a', daily: '#0b6e69' };
 
   // One new sticker per finished round, in this order, until all are collected.
   const STICKERS = [
@@ -465,7 +532,7 @@
   ];
   // 60-second Brain Sprint: puzzles get harder every 4 right answers.
   const SPRINT_SECONDS = 60;
-  const SPRINT_WORLDS = ['pattern', 'number', 'odd', 'size', 'turn', 'count', 'balance'];
+  const SPRINT_WORLDS = ['pattern', 'number', 'odd', 'size', 'turn', 'count', 'balance', 'kolam'];
   function sprintLevel(correct) { return Math.min(3, Math.floor(correct / 4)); }
   function makeSprintPuzzle(correct, r) {
     const w = r.pick(SPRINT_WORLDS);
@@ -500,8 +567,9 @@
 
   const API = {
     rng, SHAPES, COLORS, CATEGORIES, WORLDS, ROUND_LENGTH, tokenKey,
-    makePattern, makeNumber, makeOdd, makeSize, makeMaze, makeGrid, makeTurn, makeCount, makeBalance, rotations, allTransforms, cellsKey, MAX_STARS, LEVELS, SPRINT_SECONDS, SPRINT_WORLDS, sprintLevel, makeSprintPuzzle, sprintPoints,
+    makePattern, makeNumber, makeOdd, makeSize, makeMaze, makeGrid, makeTurn, makeCount, makeBalance, makeKolam, kolamMirror, rotations, allTransforms, cellsKey, MAX_STARS, LEVELS, SPRINT_SECONDS, SPRINT_WORLDS, sprintLevel, makeSprintPuzzle, sprintPoints,
     canMove, solveMaze, mazeNextDir, isValidGrid, countSolutions, makeRound, starsFor,
+    tamilDigits, festivalFor, weekSummary, SKILLS,
     WORLD_COLORS, STICKERS, RANKS, rankFor, nextSticker, dayKey, makeDaily, dailyLevel, weekLamps,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

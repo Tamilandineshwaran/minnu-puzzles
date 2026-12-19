@@ -16,10 +16,11 @@ const T = {
   worlds: {
     pattern: ['வடிவ வரிசை', 'Patterns'], number: ['எண் வரிசை', 'Numbers'], odd: ['பொருந்தாதது', 'Odd one out'],
     size: ['சிறிது பெரிது', 'Small to big'], maze: ['வழி தேடு', 'Mazes'], grid: ['வடிவக் கட்டம்', 'Shape grid'],
-    turn: ['சுழல் படம்', 'Turn it'], count: ['எண்ணு', 'Count'], balance: ['தராசு', 'Balance'],
+    turn: ['சுழல் படம்', 'Turn it'], count: ['எண்ணு', 'Count'], balance: ['தராசு', 'Balance'], kolam: ['கோலம்', 'Kolam'],
     daily: ['இன்றைய கலவை', "Today's mix"],
   },
   ask: {
+    kolam: ['இரண்டு பக்கமும் ஒன்றுபோல் இருக்கும் கோலம் எது?', 'Which kolam is the same on both sides?'],
     pattern: ['அடுத்து என்ன வரும்?', 'What comes next?'],
     patternGap: ['இடைவெளியில் எது வரும்?', 'What goes in the gap?'],
     number: ['விடுபட்ட எண் எது?', 'Which number is missing?'],
@@ -58,6 +59,14 @@ const T = {
   dailySub: ['5 புதிய புதிர்கள்', '5 new puzzles'],
   sprint: ['மூளை ஓட்டம்', 'Brain Sprint'],
   demoMsg: ['கை காட்டும் இடத்தில் தொடு!', 'Watch the hand and tap where it points!'],
+  tamilNum: ['தமிழ் எண்கள் (௧ ௨ ௩)', 'Tamil numerals (௧ ௨ ௩)'],
+  tamilNumNote: ['தமிழில் விளையாடும்போது எண்கள் ௧ ௨ ௩ என்று தெரியும்.', 'When playing in Tamil, numbers show as ௧ ௨ ௩.'],
+  festTitle: ['பண்டிகை அலங்காரம்', 'Festival look'],
+  festAuto: ['தானாக (பொங்கல்)', 'Automatic (Pongal)'], festOff: ['இல்லை', 'Off'], pongal: ['பொங்கல்', 'Pongal'], deepavali: ['தீபாவளி', 'Deepavali'],
+  festHi: { pongal: ['இனிய பொங்கல் வாழ்த்துகள்!', 'Happy Pongal!'], deepavali: ['இனிய தீபாவளி வாழ்த்துகள்!', 'Happy Deepavali!'] },
+  progress: ['இந்த வாரம்', 'This week'],
+  wkDays: ['விளையாடிய நாட்கள்', 'Days played'], wkRounds: ['முடித்த சுற்றுகள்', 'Rounds finished'], wkSolved: ['தீர்த்த புதிர்கள்', 'Puzzles solved'],
+  skills: ['திறன்கள்', 'Skills'], strong: ['பலம்', 'Strongest'], next: ['அடுத்து பயிற்சி', 'Practise next'],
   harder: ['நீ அசத்துகிறாய்! இப்போது கொஞ்சம் கடினம்!', "You're on fire! Here comes a harder one!"],
   journey: ['மின்னுவின் பயணம்', "Minnu's journey"],
   pickLevel: ['ஒரு நிலையைத் தேர்ந்தெடு', 'Pick a level'],
@@ -108,13 +117,14 @@ const S = {
   breakMins: saved.breakMins === undefined ? 15 : saved.breakMins, sessionStart: Date.now(), lastBreak: Date.now(),
   sprintBest: saved.sprintBest || 0, garden: saved.garden || {},
   voice: saved.voice !== false, seen: saved.seen || {},
+  tamilNum: !!saved.tamilNum, fest: saved.fest || 'auto', log: saved.log || {},
 };
 const hot = window.claude && window.claude.hot;
 function persist() {
-  const data = { lang: S.lang ? 'en' : 'ta', sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen, garden: S.garden };
+  const data = { lang: S.lang ? 'en' : 'ta', sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen, garden: S.garden, tamilNum: S.tamilNum, fest: S.fest, log: S.log };
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage may be blocked */ }
 }
-if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen, garden: S.garden }));
+if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen, garden: S.garden, tamilNum: S.tamilNum, fest: S.fest, log: S.log }));
 const tx = (pair) => pair[S.lang];
 const starsOf = (w, l) => (S.stars[w] && S.stars[w][l]) || 0;
 const unlocked = (w, l) => l === 0 || starsOf(w, l - 1) > 0;
@@ -190,6 +200,7 @@ const WORLD_ART = {
   maze: () => `<span style="width:52px;height:52px">${LAMP}</span><span style="width:52px;height:52px">${minnu(52)}</span>`,
   turn: () => [[0, 1, 4], [2, 5, 4], [8, 7, 4]].map((c) => `<span style="width:44px;height:44px">${turnSVG(c, 'blue')}</span>`).join(''),
   count: () => ['🍎', '🍎', '🍎', '3'].map((e) => e === '3' ? '<span class="slot" style="width:38px;height:38px;font-size:18px">3</span>' : `<span style="font-size:30px">${e}</span>`).join(''),
+  kolam: () => `<span style="width:58px;height:58px">${kolamSVG(4, [1, 2, 4, 7, 13, 14], { axis: 'v' })}</span>`,
   balance: () => `<span style="width:96px;height:58px">${scaleSVG({ shape: 'square', color: 'red' }, { shape: 'circle', color: 'green' }, true)}</span>`,
   grid: () => ['heart', 'square', 'diamond'].map((s, i) => `<span style="width:36px;height:36px">${shapeSVG({ shape: s, color: ['purple', 'green', 'orange'][i] })}</span>`).join(''),
 };
@@ -278,7 +289,10 @@ function setLang(i) {
   $('#title').textContent = S.lang ? 'Minnu Puzzles' : 'மின்னு புதிர்கள்';
   render();
 }
+function festival() { return L.festivalFor(S.fest, new Date()); }
 function render() {
+  document.body.classList.toggle('fest-pongal', festival() === 'pongal');
+  document.body.classList.toggle('fest-deepavali', festival() === 'deepavali');
   $('#back').classList.toggle('hide', S.view === 'home');
   const playing = (S.view === 'play' || S.view === 'result') && R;
   document.body.style.background = playing ? L.WORLD_COLORS[R.world] : '';
@@ -310,6 +324,7 @@ function home() {
         <button class="pill" id="snd" aria-pressed="${S.sound}">${esc(tx(T.sound))}</button>
         <button class="pill" id="par">${esc(tx(T.parents))}</button>
       </div></div></section>
+    ${festival() ? `<div class="festban" role="note">${festival() === 'pongal' ? '🌾🍯🐄' : '🪔✨🪔'} <b>${esc(tx(T.festHi[festival()]))}</b> ${festival() === 'pongal' ? '🌞🎋' : '🎆🪔'}</div>` : ''}
     <div class="cards">
       <button class="tile daily" id="daily"><span class="te">🎁</span><b>${esc(tx(T.daily))}</b><span>${dailyDone ? '✓ ' + esc(tx(T.dailyDone)) : esc(tx(T.dailySub))}</span></button>
       <button class="tile sprint" id="sprint"><span class="te">⚡</span><b>${esc(tx(T.sprint))}</b><span>${esc(tx(T.sprintSub))} · ${esc(tx(T.best))} ${S.sprintBest}</span></button>
@@ -415,7 +430,7 @@ function coach(pair, mood, quiet) {
   $('#mn').innerHTML = minnu(64, mood);
   const m = $('#mn'); m.classList.remove('hop'); void m.offsetWidth; if (mood === 'happy') m.classList.add('hop');
 }
-const PICK_TYPES = ['pattern', 'number', 'odd', 'turn', 'count', 'balance'];
+const PICK_TYPES = ['pattern', 'number', 'odd', 'turn', 'count', 'balance', 'kolam'];
 function wrong(el, pair = T.again) {
   if (!R.demo) R.mistakes++;
   R.combo = 0; SFX.oops();
@@ -458,6 +473,12 @@ function applyGuide() {
   const h = document.createElement('span'); h.className = 'hand'; h.textContent = '👆'; h.setAttribute('aria-hidden', 'true');
   t.appendChild(h);
 }
+function logDay(add) {
+  const e = S.log[today()] = S.log[today()] || { rounds: 0, solved: 0, mistakes: 0 };
+  for (const k in add) e[k] += add[k];
+  const keep = Object.keys(S.log).sort().slice(-60); // two months is plenty
+  for (const k of Object.keys(S.log)) if (!keep.includes(k)) delete S.log[k];
+}
 function right(extra, el) {
   if (R.demo) {
     S.seen[R.world] = true; persist();
@@ -468,6 +489,7 @@ function right(extra, el) {
     return;
   }
   R.combo++;
+  logDay({ solved: 1 });
   if (R.sprint) {
     R.correct++; R.score += L.sprintPoints(R.combo);
     const sc = $('#sc'); if (sc) { sc.textContent = '⚡ ' + R.score; sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); }
@@ -521,12 +543,14 @@ function drawPuzzle() {
   if ($('#skipdemo')) $('#skipdemo').onclick = () => { S.seen[R.world] = true; persist(); startRound(R.world, R.level, true); };
   say(R.demo ? tx(T.demoMsg) + ' ' + tx(ask) : tx(ask));
   if (R.cheer) { R.cheer = false; $('#msg').textContent = tx(T.harder); }
-  ({ pattern: drawSeq, number: drawSeq, odd: drawOdd, size: drawSize, maze: drawMaze, grid: drawGrid, turn: drawTurn, count: drawCount, balance: drawBalance })[p.type](p, $('#area'));
+  ({ pattern: drawSeq, number: drawSeq, odd: drawOdd, size: drawSize, maze: drawMaze, grid: drawGrid, turn: drawTurn, count: drawCount, balance: drawBalance, kolam: drawKolam })[p.type](p, $('#area'));
 }
 
+// Numbers in Tamil numerals when a parent turns that on and the game is in Tamil.
+const nf = (v) => (S.tamilNum && !S.lang ? L.tamilDigits(v) : String(v));
 function drawSeq(p, area) {
   const isNum = p.type === 'number';
-  const cell = (v) => (isNum ? esc(v) : shapeSVG(v, 0.9));
+  const cell = (v) => (isNum ? esc(nf(v)) : shapeSVG(v, 0.9));
   area.innerHTML = `<div class="seq">${p.seq.map((v, i) => `<div class="slot ${v === null ? 'q' : ''}" ${v === null ? 'id="gap"' : ''} aria-label="${v === null ? '?' : esc(isNum ? v : shapeName(v))}">${v === null ? '?' : cell(v)}</div>`).join('')}</div>
     <div class="opts">${p.options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="${esc(isNum ? o : shapeName(o))}">${cell(o)}</button>`).join('')}</div>`;
   area.querySelectorAll('.opt').forEach((b) => {
@@ -666,7 +690,30 @@ function drawCount(p, area) {
     ? `<div class="seq" style="align-items:center;font-size:30px;font-weight:800">${pic(p.target)}<span>−</span>${pic(p.other)}<span>= ?</span></div>`
     : `<div class="seq" style="align-items:center;font-size:30px;font-weight:800">${pic(p.target)}<span>= ?</span></div>`;
   area.innerHTML = `${head}<div class="countbox">${p.items.map((t) => `<span class="ci">${pic(t)}</span>`).join('')}</div>
-    <div class="opts">${p.options.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`;
+    <div class="opts">${p.options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="${o}">${esc(nf(o))}</button>`).join('')}</div>`;
+  pickOne(area, p.answer, (b) => right(null, b));
+}
+function kolamSVG(n, cells, opts) {
+  const o = opts || {}, set = new Set(cells), g = 100 / n, out = [];
+  out.push(`<rect width="100" height="100" rx="10" fill="#8b2e1a"/>`);
+  if (o.hide) {
+    const hx = o.axis === 'v' ? 50 : 0, hy = o.axis === 'v' ? 0 : 50;
+    out.push(`<rect x="${hx}" y="${hy}" width="${o.axis === 'v' ? 50 : 100}" height="${o.axis === 'v' ? 100 : 50}" fill="#c9705a" opacity=".55"/>`);
+    out.push(`<text x="${o.axis === 'v' ? 75 : 50}" y="${o.axis === 'v' ? 58 : 82}" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">?</text>`);
+  }
+  for (let c = 0; c < n * n; c++) {
+    const x = (c % n) * g + g / 2, y = Math.floor(c / n) * g + g / 2, r = g * 0.42;
+    if (set.has(c) && !(o.hide && (o.axis === 'v' ? (c % n) >= n / 2 : Math.floor(c / n) >= n / 2))) {
+      out.push(`<path d="M${x} ${y - r}Q${x + r * 0.9} ${y - r * 0.9} ${x + r} ${y}Q${x + r * 0.9} ${y + r * 0.9} ${x} ${y + r}Q${x - r * 0.9} ${y + r * 0.9} ${x - r} ${y}Q${x - r * 0.9} ${y - r * 0.9} ${x} ${y - r}Z" fill="none" stroke="#fff" stroke-width="${g * 0.09}" stroke-linejoin="round"/>`);
+      out.push(`<circle cx="${x}" cy="${y}" r="${g * 0.12}" fill="#ffd84d"/>`);
+    } else out.push(`<circle cx="${x}" cy="${y}" r="${g * 0.07}" fill="#fff" opacity=".8"/>`);
+  }
+  if (o.axis) out.push(o.axis === 'v' ? `<line x1="50" y1="2" x2="50" y2="98" stroke="#ffd84d" stroke-width="1.6" stroke-dasharray="4 3"/>` : `<line x1="2" y1="50" x2="98" y2="50" stroke="#ffd84d" stroke-width="1.6" stroke-dasharray="4 3"/>`);
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">${out.join('')}</svg>`;
+}
+function drawKolam(p, area) {
+  area.innerHTML = `<div class="seq"><div class="slot fill" style="width:150px;height:150px;padding:4px">${kolamSVG(p.n, p.shown, { hide: true, axis: p.axis })}</div></div>
+    <div class="opts">${p.options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="option ${i + 1}" style="padding:6px;width:110px;height:110px">${kolamSVG(p.n, o, { axis: p.axis })}</button>`).join('')}</div>`;
   pickOne(area, p.answer, (b) => right(null, b));
 }
 function drawBalance(p, area) {
@@ -682,7 +729,7 @@ function drawBalance(p, area) {
 {
   const wrapG = (f) => function (...a) { const out = f.apply(this, a); applyGuide(); return out; };
   drawSeq = wrapG(drawSeq); drawOdd = wrapG(drawOdd); drawSize = wrapG(drawSize); drawMaze = wrapG(drawMaze);
-  drawGrid = wrapG(drawGrid); drawTurn = wrapG(drawTurn); drawCount = wrapG(drawCount); drawBalance = wrapG(drawBalance);
+  drawGrid = wrapG(drawGrid); drawTurn = wrapG(drawTurn); drawCount = wrapG(drawCount); drawBalance = wrapG(drawBalance); drawKolam = wrapG(drawKolam);
 }
 
 function finish() {
@@ -696,6 +743,7 @@ function finish() {
     S.stars[R.world][R.level] = Math.max(S.stars[R.world][R.level] || 0, st);
   }
   if (!S.days.includes(today())) S.days.push(today());
+  logDay({ rounds: 1, mistakes: R.mistakes || 0 });
   const sticker = L.nextSticker(S.stickers);
   if (sticker) S.stickers.push(sticker.id);
   persist();
@@ -771,6 +819,21 @@ function stickers() {
 }
 
 let gate = null;
+function progressHTML() {
+  const wk = L.weekSummary(S.log, new Date());
+  const max = Math.max(1, ...wk.days.map((d) => d.solved));
+  const dayName = (k) => new Date(k + 'T12:00').toLocaleDateString(S.lang ? 'en' : 'ta', { weekday: 'narrow' });
+  const score = (w) => LV.reduce((a, l) => a + starsOf(w, l), 0);
+  const played = L.WORLDS.filter((w) => score(w) > 0);
+  const strong = played.slice().sort((a, b) => score(b) - score(a))[0];
+  const next = L.WORLDS.filter((w) => w !== strong).sort((a, b) => score(a) - score(b))[0];
+  return `<div class="prog"><p><b>${esc(tx(T.progress))}</b></p>
+    <div class="wkstats"><span><b>${wk.daysPlayed}</b>${esc(tx(T.wkDays))}</span><span><b>${wk.rounds}</b>${esc(tx(T.wkRounds))}</span><span><b>${wk.solved}</b>${esc(tx(T.wkSolved))}</span></div>
+    <div class="bars" aria-hidden="true">${wk.days.map((d) => `<span><i style="height:${Math.round((d.solved / max) * 60)}px"></i><small>${esc(dayName(d.key))}</small></span>`).join('')}</div>
+    <p><b>${esc(tx(T.skills))}</b></p>
+    <div class="skills">${L.WORLDS.map((w) => `<div><span>${esc(tx(L.SKILLS[w]))}</span><meter min="0" max="12" value="${score(w)}"></meter><span class="note">${score(w)}/12</span></div>`).join('')}</div>
+    ${strong ? `<p>💪 ${esc(tx(T.strong))}: <b>${esc(tx(L.SKILLS[strong]))}</b> · 🌱 ${esc(tx(T.next))}: <b>${esc(tx(L.SKILLS[next]))}</b></p>` : ''}</div>`;
+}
 function parents() {
   if (!gate || !gate.open) {
     const a = 11 + Math.floor(Math.random() * 30), b2 = 12 + Math.floor(Math.random() * 30);
@@ -785,18 +848,25 @@ function parents() {
   app.innerHTML = `<div class="panel"><p class="prompt">${esc(tx(T.parents))}</p>
     <table><thead><tr><th></th>${T.levels.map((lv) => `<th>${esc(tx(lv))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
     <p>${esc(tx(T.daysPlayed))}: ${S.days.length} · ${esc(tx(T.stickers))}: ${S.stickers.length} / ${L.STICKERS.length} · ${esc(tx(T.sprint))} ${esc(tx(T.best))}: ${S.sprintBest}</p>
+    ${progressHTML()}
     <p><b>${esc(tx(T.breakSetting))}</b></p>
     <div class="row" style="justify-content:flex-start">${[0, 10, 15, 20].map((m) => `<button class="pill brk" data-m="${m}" aria-pressed="${S.breakMins === m}" style="color:inherit;background:${S.breakMins === m ? 'var(--glow)' : 'var(--cell)'}">${m ? m + ' ' + esc(tx(T.mins)) : esc(tx(T.off))}</button>`).join('')}</div>
     <div class="row" style="justify-content:flex-start">
       <button class="pill" id="voicebtn" aria-pressed="${S.voice}" style="color:inherit;background:${S.voice ? 'var(--glow)' : 'var(--cell)'}">🔊 ${esc(tx(T.readAloud))}</button>
       <button class="pill" id="demosbtn" style="color:inherit;background:var(--cell)">👆 ${esc(tx(T.replayDemos))}</button></div>
     ${voiceFor(S.lang ? 'en' : 'ta') ? '' : `<p class="note">${esc(tx(T.noVoice))}</p>`}
+    <div class="row" style="justify-content:flex-start"><button class="pill" id="tnum" aria-pressed="${S.tamilNum}" style="color:inherit;background:${S.tamilNum ? 'var(--glow)' : 'var(--cell)'}">${esc(tx(T.tamilNum))}</button></div>
+    <p class="note">${esc(tx(T.tamilNumNote))}</p>
+    <p><b>${esc(tx(T.festTitle))}</b></p>
+    <div class="row" style="justify-content:flex-start">${[['auto', T.festAuto], ['off', T.festOff], ['pongal', T.pongal], ['deepavali', T.deepavali]].map(([k, lbl]) => `<button class="pill fst" data-f="${k}" aria-pressed="${S.fest === k}" style="color:inherit;background:${S.fest === k ? 'var(--glow)' : 'var(--cell)'}">${esc(tx(lbl))}</button>`).join('')}</div>
     <p class="note">${esc(tx(T.privacy))}</p>
     <button class="ghost" id="rst">${esc(tx(T.reset))}</button> <span id="rsm" class="note"></span></div>`;
   $('#voicebtn').onclick = () => { S.voice = !S.voice; persist(); render(); };
+  $('#tnum').onclick = () => { S.tamilNum = !S.tamilNum; persist(); render(); };
+  app.querySelectorAll('.fst').forEach((b) => { b.onclick = () => { S.fest = b.dataset.f; persist(); render(); }; });
   $('#demosbtn').onclick = () => { S.seen = {}; persist(); $('#demosbtn').textContent = '✓ ' + tx(T.replayDemos); };
   app.querySelectorAll('.brk').forEach((b) => { b.onclick = () => { S.breakMins = +b.dataset.m; persist(); render(); }; });
-  $('#rst').onclick = () => { S.stars = {}; S.stickers = []; S.days = []; S.dailyDone = ''; S.sprintBest = 0; S.garden = {}; persist(); render(); $('#rsm').textContent = tx(T.resetDone); };
+  $('#rst').onclick = () => { S.stars = {}; S.stickers = []; S.days = []; S.dailyDone = ''; S.sprintBest = 0; S.garden = {}; S.log = {}; persist(); render(); $('#rsm').textContent = tx(T.resetDone); };
 }
 
 $('#lang-ta').onclick = () => setLang(0);
@@ -805,7 +875,7 @@ $('#back').onclick = () => { window.onkeydown = null; if ((S.view === 'play' || 
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (S.view === 'play') { const b = $('#speak'); if (b) b.disabled = !voiceFor(S.lang ? 'en' : 'ta'); } };
 window.__minnuRound = () => R; // used by the smoke test
 const boot = (d) => {
-  if (d && d.stars) { S.stars = d.stars; S.lang = d.lang || 0; S.sound = d.sound !== false; S.stickers = d.stickers || S.stickers; S.days = d.days || S.days; S.dailyDone = d.dailyDone || S.dailyDone; if (d.breakMins !== undefined) S.breakMins = d.breakMins; if (d.sprintBest) S.sprintBest = d.sprintBest; if (d.seen) S.seen = d.seen; if (d.garden) S.garden = d.garden; if (d.voice === false) S.voice = false; }
+  if (d && d.stars) { S.stars = d.stars; S.lang = d.lang || 0; S.sound = d.sound !== false; S.stickers = d.stickers || S.stickers; S.days = d.days || S.days; S.dailyDone = d.dailyDone || S.dailyDone; if (d.breakMins !== undefined) S.breakMins = d.breakMins; if (d.sprintBest) S.sprintBest = d.sprintBest; if (d.seen) S.seen = d.seen; if (d.garden) S.garden = d.garden; if (d.tamilNum) S.tamilNum = true; if (d.fest) S.fest = d.fest; if (d.log) S.log = d.log; if (d.voice === false) S.voice = false; }
   setLang(S.lang);
 };
 if (hot) hot.ready(boot); else boot({});
