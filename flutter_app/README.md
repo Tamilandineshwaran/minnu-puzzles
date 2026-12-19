@@ -6,6 +6,7 @@ Minnu, an original firefly mascot. Working name; change it in the places marked
 
 - `web/`: playable prototype (plain HTML + JS). Open `web/index.html` in any browser.
 - `flutter_app/`: the standalone Android app (Flutter).
+- `store/`: Play listing text, privacy policy draft, icon and feature graphic.
 
 ## What is in the game
 
@@ -114,7 +115,8 @@ CHANGE ME before the first Play upload:
 - `android/app/build.gradle.kts`: `applicationId = "com.yourname.minnu_puzzles"` (and `namespace`).
   Pick your own reverse domain. Play never lets you change it after the first upload.
 - App label is already `Minnu Puzzles` in `android/app/src/main/AndroidManifest.xml`.
-- App icon: still Flutter's default. Replace the files in `android/app/src/main/res/mipmap-*`.
+- App icon: Minnu, drawn by `python3 tool/make_icon.py` (also makes `store/icon-512.png` and
+  `store/feature-graphic.png`). Run it again after changing the drawing.
 - `lib/l10n/strings.dart`: `Str.appName`, and `title:` in `lib/main.dart`, if you rename the app.
 - `pubspec.yaml`: `name: minnu_puzzles` only if you want a different Dart package name.
 
