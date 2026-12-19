@@ -1,0 +1,132 @@
+import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'l10n/strings.dart';
+import 'logic/generators.dart';
+import 'logic/models.dart';
+import 'logic/rewards.dart';
+
+/// What a finished round gave the child.
+class RoundReward {
+  const RoundReward({required this.stars, required this.sticker, required this.breakDue});
+  final int stars;
+  final Sticker? sticker;
+  final bool breakDue;
+}
+
+/// Language, sound, stars, stickers, days played and the break reminder.
+/// Saved on the device only (shared_preferences).
+class AppState extends ChangeNotifier {
+  AppState(this._prefs, {DateTime Function()? clock}) : now = clock ?? DateTime.now {
+    english = _prefs.getBool('english') ?? false;
+    sound = _prefs.getBool('sound') ?? true;
+    for (final w in World.values) {
+      final saved = _prefs.getStringList('stars.${w.name}');
+      _stars[w] = saved == null ? [0, 0, 0] : saved.map((s) => int.tryParse(s) ?? 0).toList();
+    }
+    stickers = (_prefs.getStringList('stickers') ?? const []).map(int.parse).toList();
+    days = List.of(_prefs.getStringList('days') ?? const []);
+    dailyDone = _prefs.getString('dailyDone') ?? '';
+    breakMins = _prefs.getInt('breakMins') ?? 15;
+    lastBreak = now();
+  }
+
+  final SharedPreferences _prefs;
+  final DateTime Function() now; // replaceable in tests
+  late bool english;
+  late bool sound;
+  final Map<World, List<int>> _stars = {};
+  late List<int> stickers;
+  late List<String> days;
+  late String dailyDone;
+  late int breakMins; // 0 = off
+  late DateTime lastBreak;
+
+  String t(Bi s) => english ? s.$2 : s.$1;
+  String t2(Bi s) => english ? s.$1 : s.$2; // the other language, shown smaller
+
+  int stars(World w, int level) => _stars[w]![level];
+  bool unlocked(World w, int level) => level == 0 || stars(w, level - 1) > 0;
+  int get totalStars => _stars.values.fold(0, (a, l) => a + l.fold(0, (b, s) => b + s));
+  String get today => dayKey(now());
+  bool get dailyDoneToday => dailyDone == today;
+
+  void setEnglish(bool v) {
+    english = v;
+    _prefs.setBool('english', v);
+    notifyListeners();
+  }
+
+  void toggleSound() {
+    sound = !sound;
+    _prefs.setBool('sound', sound);
+    notifyListeners();
+  }
+
+  void setBreakMins(int m) {
+    breakMins = m;
+    _prefs.setInt('breakMins', m);
+    notifyListeners();
+  }
+
+  void tookBreak() {
+    lastBreak = now();
+    notifyListeners();
+  }
+
+  /// Records a finished round. world == null means today's mix.
+  RoundReward finishRound(World? world, int level, int mistakes) {
+    final s = starsFor(mistakes);
+    if (world == null) {
+      dailyDone = today;
+      _prefs.setString('dailyDone', dailyDone);
+    } else {
+      final list = _stars[world]!;
+      if (s > list[level]) {
+        list[level] = s;
+        _prefs.setStringList('stars.${world.name}', list.map((e) => '$e').toList());
+      }
+    }
+    if (!days.contains(today)) {
+      days.add(today);
+      _prefs.setStringList('days', days);
+    }
+    final sticker = nextSticker(stickers);
+    if (sticker != null) {
+      stickers.add(sticker.id);
+      _prefs.setStringList('stickers', stickers.map((e) => '$e').toList());
+    }
+    final due = breakMins > 0 && now().difference(lastBreak).inMinutes >= breakMins;
+    notifyListeners();
+    return RoundReward(stars: s, sticker: sticker, breakDue: due);
+  }
+
+  void recordStars(World w, int level, int s) {
+    final list = _stars[w]!;
+    if (s > list[level]) {
+      list[level] = s;
+      _prefs.setStringList('stars.${w.name}', list.map((e) => '$e').toList());
+    }
+    notifyListeners();
+  }
+
+  void resetProgress() {
+    for (final w in World.values) {
+      _stars[w] = [0, 0, 0];
+      _prefs.remove('stars.${w.name}');
+    }
+    stickers = [];
+    days = [];
+    dailyDone = '';
+    for (final k in ['stickers', 'days', 'dailyDone']) {
+      _prefs.remove(k);
+    }
+    notifyListeners();
+  }
+}
+
+/// Makes AppState reachable from any widget: AppScope.of(context).
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
+  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}

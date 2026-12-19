@@ -1,0 +1,185 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import '../logic/data.dart';
+import '../logic/models.dart';
+
+Color colorOf(String id) => Color(kColors.firstWhere((c) => c.id == id).argb);
+
+String shapeName(Token t, bool english) {
+  final s = kShapes.firstWhere((x) => x.id == t.shape), c = kColors.firstWhere((x) => x.id == t.color);
+  return english ? '${c.en} ${s.en}' : '${c.ta} ${s.ta}';
+}
+
+/// A coloured shape. scale 1.0 fills the box.
+class ShapeView extends StatelessWidget {
+  const ShapeView(this.token, {super.key, this.scale = 0.9, this.size = 56, this.english = false});
+  final Token token;
+  final double scale, size;
+  final bool english;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: shapeName(token, english),
+        child: CustomPaint(size: Size.square(size), painter: _ShapePainter(token, scale)),
+      );
+}
+
+class _ShapePainter extends CustomPainter {
+  _ShapePainter(this.t, this.scale);
+  final Token t;
+  final double scale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.width / 100; // draw in a 100x100 box
+    canvas.scale(u);
+    final fill = Paint()..color = colorOf(t.color);
+    final edge = Paint()
+      ..color = Colors.black.withValues(alpha: 0.18)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeJoin = StrokeJoin.round;
+    final s = scale;
+    final path = Path();
+    switch (t.shape) {
+      case 'circle':
+        path.addOval(Rect.fromCircle(center: const Offset(50, 50), radius: 42 * s));
+      case 'square':
+        path.addRRect(RRect.fromRectAndRadius(
+            Rect.fromCenter(center: const Offset(50, 50), width: 84 * s, height: 84 * s), Radius.circular(8 * s)));
+      case 'triangle':
+        path
+          ..moveTo(50, 50 - 42 * s)
+          ..lineTo(50 + 44 * s, 50 + 38 * s)
+          ..lineTo(50 - 44 * s, 50 + 38 * s)
+          ..close();
+      case 'diamond':
+        path
+          ..moveTo(50, 50 - 44 * s)
+          ..lineTo(50 + 36 * s, 50)
+          ..lineTo(50, 50 + 44 * s)
+          ..lineTo(50 - 36 * s, 50)
+          ..close();
+      case 'heart':
+        path
+          ..moveTo(50, 52 + 34 * s)
+          ..cubicTo(50 - 50 * s, 52 + 2 * s, 50 - 38 * s, 52 - 40 * s, 50, 52 - 18 * s)
+          ..cubicTo(50 + 38 * s, 52 - 40 * s, 50 + 50 * s, 52 + 2 * s, 50, 52 + 34 * s)
+          ..close();
+      default: // star
+        for (var i = 0; i < 10; i++) {
+          final r = (i.isOdd ? 19 : 44) * s, a = pi / 5 * i - pi / 2;
+          final p = Offset(50 + r * cos(a), 52 + r * sin(a));
+          if (i == 0) {
+            path.moveTo(p.dx, p.dy);
+          } else {
+            path.lineTo(p.dx, p.dy);
+          }
+        }
+        path.close();
+    }
+    canvas.drawPath(path, fill);
+    canvas.drawPath(path, edge);
+  }
+
+  @override
+  bool shouldRepaint(_ShapePainter old) => old.t != t || old.scale != scale;
+}
+
+/// Minnu the firefly, the game's own original mascot.
+class MinnuView extends StatelessWidget {
+  const MinnuView({super.key, this.size = 64, this.oops = false});
+  final double size;
+  final bool oops;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'Minnu the firefly',
+        child: CustomPaint(size: Size.square(size), painter: _MinnuPainter(oops)),
+      );
+}
+
+class _MinnuPainter extends CustomPainter {
+  _MinnuPainter(this.oops);
+  final bool oops;
+
+  @override
+  void paint(Canvas c, Size size) {
+    c.scale(size.width / 120);
+    Paint f(int argb) => Paint()..color = Color(argb);
+    Paint st(int argb, double w) => Paint()
+      ..color = Color(argb)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round;
+    c.drawCircle(const Offset(60, 88), 30, f(0x8CFFD84D)); // glow
+    for (final side in [-1.0, 1.0]) {
+      c.save();
+      c.translate(60 + 26 * side, 48);
+      c.rotate(side * 25 * pi / 180);
+      final wing = Rect.fromCenter(center: Offset.zero, width: 40, height: 26);
+      c.drawOval(wing, f(0xFFD9F4FF));
+      c.drawOval(wing, st(0xFF7CC6E6, 2));
+      c.restore();
+    }
+    final body = Rect.fromCenter(center: const Offset(60, 86), width: 40, height: 44);
+    c.drawOval(body, f(0xFFFFE680));
+    c.drawOval(body, st(0xFFE2A400, 3));
+    c.drawLine(const Offset(44, 80), const Offset(76, 80), st(0xFFE2A400, 3));
+    c.drawLine(const Offset(43, 90), const Offset(77, 90), st(0xFFE2A400, 3));
+    c.drawCircle(const Offset(60, 56), 22, f(0xFFFF8A5C));
+    c.drawCircle(const Offset(60, 56), 22, st(0xFFC94A2F, 3));
+    final ant = Path()
+      ..moveTo(50, 36)
+      ..quadraticBezierTo(44, 18, 36, 16)
+      ..moveTo(70, 36)
+      ..quadraticBezierTo(76, 18, 84, 16);
+    c.drawPath(ant, st(0xFF3A2A00, 3));
+    c.drawCircle(const Offset(36, 16), 5, f(0xFFFFD84D));
+    c.drawCircle(const Offset(84, 16), 5, f(0xFFFFD84D));
+    for (final x in [52.0, 68.0]) {
+      c.drawCircle(Offset(x, 53), 6, f(0xFFFFFFFF));
+      c.drawCircle(Offset(x + 1, 54), 3.4, f(0xFF1D2B2A));
+    }
+    c.drawCircle(const Offset(45, 62), 3, f(0x99FF5C8A));
+    c.drawCircle(const Offset(75, 62), 3, f(0x99FF5C8A));
+    final mouth = Path();
+    if (oops) {
+      mouth
+        ..moveTo(53, 66)
+        ..quadraticBezierTo(60, 61, 67, 66);
+    } else {
+      mouth
+        ..moveTo(52, 63)
+        ..quadraticBezierTo(60, 72, 68, 63);
+    }
+    c.drawPath(mouth, st(0xFF3A2A00, 3));
+  }
+
+  @override
+  bool shouldRepaint(_MinnuPainter old) => old.oops != oops;
+}
+
+/// The lamp at the end of a maze.
+class LampView extends StatelessWidget {
+  const LampView({super.key, this.size = 40});
+  final double size;
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _LampPainter());
+}
+
+class _LampPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size size) {
+    c.scale(size.width / 100);
+    c.drawPath(Path()..moveTo(20, 62)..quadraticBezierTo(50, 92, 80, 62)..close(), Paint()..color = const Color(0xFFC97B1E));
+    c.drawPath(Path()..moveTo(50, 18)..quadraticBezierTo(64, 38, 50, 52)..quadraticBezierTo(36, 38, 50, 18), Paint()..color = const Color(0xFFFF9B2F));
+    c.drawPath(Path()..moveTo(50, 30)..quadraticBezierTo(56, 40, 50, 48)..quadraticBezierTo(44, 40, 50, 30), Paint()..color = const Color(0xFFFFE680));
+    c.drawRect(const Rect.fromLTWH(40, 56, 20, 6), Paint()..color = const Color(0xFF8A4F10));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

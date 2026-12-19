@@ -1,0 +1,247 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:minnu_puzzles/app_state.dart';
+import 'package:minnu_puzzles/logic/generators.dart';
+import 'package:minnu_puzzles/logic/models.dart';
+import 'package:minnu_puzzles/main.dart';
+import 'package:minnu_puzzles/ui/parents_screen.dart';
+import 'package:minnu_puzzles/logic/rewards.dart';
+import 'package:minnu_puzzles/ui/play_screen.dart';
+import 'package:minnu_puzzles/ui/sfx.dart';
+import 'package:minnu_puzzles/ui/sticker_screen.dart';
+import 'package:minnu_puzzles/ui/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+DateTime fakeNow = DateTime(2026, 12, 19, 17, 30);
+
+Future<AppState> freshState() async {
+  Sfx.enabled = false; // no audio plugin in tests
+  fakeNow = DateTime(2026, 12, 19, 17, 30);
+  SharedPreferences.setMockInitialValues({});
+  return AppState(await SharedPreferences.getInstance(), clock: () => fakeNow);
+}
+
+Future<void> solve(WidgetTester tester, Puzzle p) async {
+  switch (p) {
+    case PatternPuzzle q:
+      await tester.tap(find.byKey(Key('opt-${q.answer}')));
+    case NumberPuzzle q:
+      await tester.tap(find.byKey(Key('opt-${q.answer}')));
+    case OddPuzzle q:
+      await tester.tap(find.byKey(Key('opt-${q.answer}')));
+    case SizePuzzle q:
+      for (final i in q.answer) {
+        await tester.tap(find.byKey(Key('size-$i')));
+        await tester.pump();
+      }
+    case MazePuzzle q:
+      for (final d in shortestPath(q)) {
+        await tester.tap(find.byKey(Key('dir-${d.name}')));
+        await tester.pump();
+      }
+    case GridPuzzle q:
+      for (var i = 0; i < q.puzzle.length; i++) {
+        if (q.puzzle[i] != null) continue;
+        await tester.tap(find.byKey(Key('cell-$i')));
+        await tester.pump();
+        await tester.tap(find.byKey(Key('sym-${q.solution[i]}')));
+        await tester.pump();
+      }
+  }
+  await tester.pump(const Duration(milliseconds: 2300));
+  await tester.pumpAndSettle();
+}
+
+void bigScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+}
+
+Widget host(AppState s, Widget child) =>
+    AppScope(state: s, child: MaterialApp(theme: buildTheme(Brightness.light), home: child));
+
+void main() {
+  testWidgets('home shows Tamil first and switches to English', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    await tester.pumpWidget(MinnuApp(state: s));
+    expect(find.text('மின்னு புதிர்கள்'), findsOneWidget);
+    await tester.tap(find.text('English'));
+    await tester.pump();
+    expect(find.text('Minnu Puzzles'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('play')));
+    await tester.pumpAndSettle();
+    expect(find.text('Patterns'), findsOneWidget);
+    // medium is locked until easy has a star
+    final medium = tester.widget<OutlinedButton>(find.byKey(const Key('level-pattern-1')));
+    expect(medium.onPressed, isNull);
+  });
+
+  testWidgets('a pattern round can be won and saves three stars', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    const seed = 7;
+    final round = makeRound(World.pattern, 0, seed);
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.pattern, level: 0, seed: seed)));
+    for (final p in round.cast<PatternPuzzle>()) {
+      await tester.tap(find.byKey(Key('opt-${p.answer}')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byKey(const Key('result-stars')), findsOneWidget);
+    expect(s.stars(World.pattern, 0), 3);
+    expect(s.unlocked(World.pattern, 1), isTrue);
+    // the first finished round gives the first sticker and lights today's lamp
+    expect(find.byKey(const Key('new-sticker')), findsOneWidget);
+    expect(s.stickers, [0]);
+    expect(s.days, ['2026-12-19']);
+    expect(find.byKey(const Key('break')), findsNothing);
+  });
+
+  testWidgets("today's mix: five worlds, marks the day done", (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    await tester.pumpWidget(host(s, const PlayScreen(world: null, level: 0)));
+    final round = makeDaily('2026-12-19', 0);
+    expect(round.map((p) => p.runtimeType).toSet().length, 5);
+    for (final p in round) {
+      await solve(tester, p);
+    }
+    expect(find.byKey(const Key('result-stars')), findsOneWidget);
+    expect(s.dailyDoneToday, isTrue);
+    expect(s.stickers.length, 1);
+    expect(find.byKey(const Key('next-level')), findsNothing);
+  });
+
+  testWidgets('three right in a row shows the combo', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    const seed = 21;
+    final round = makeRound(World.odd, 0, seed);
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.odd, level: 0, seed: seed)));
+    for (final p in round.take(3)) {
+      await solve(tester, p);
+    }
+    expect(find.text('✨ x3'), findsOneWidget);
+  });
+
+  testWidgets('break reminder shows after play time and can be dismissed', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    fakeNow = fakeNow.add(const Duration(minutes: 16));
+    const seed = 5;
+    final round = makeRound(World.size, 0, seed);
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.size, level: 0, seed: seed)));
+    for (final p in round) {
+      await solve(tester, p);
+    }
+    expect(find.byKey(const Key('break')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('one-more')));
+    await tester.pump();
+    expect(find.byKey(const Key('break')), findsNothing);
+    // parents can switch it off
+    s.setBreakMins(0);
+    fakeNow = fakeNow.add(const Duration(hours: 1));
+    expect(s.finishRound(World.size, 0, 0).breakDue, isFalse);
+  });
+
+  testWidgets('sticker book shows collected stickers', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    s.finishRound(World.grid, 0, 0);
+    s.finishRound(World.grid, 0, 0);
+    await tester.pumpWidget(host(s, const StickerScreen()));
+    expect(find.text(kStickers[0].ta), findsOneWidget);
+    expect(find.text(kStickers[1].ta), findsOneWidget);
+    expect(find.text('?'), findsNWidgets(kStickers.length - 2));
+  });
+
+  testWidgets('a wrong answer costs a star', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    const seed = 11;
+    final round = makeRound(World.number, 1, seed).cast<NumberPuzzle>();
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.number, level: 1, seed: seed)));
+    for (var i = 0; i < round.length; i++) {
+      final p = round[i];
+      if (i == 0) {
+        await tester.tap(find.byKey(Key('opt-${(p.answer + 1) % p.options.length}')));
+        await tester.pump();
+      }
+      await tester.tap(find.byKey(Key('opt-${p.answer}')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+    expect(s.stars(World.number, 1), 2);
+  });
+
+  testWidgets('maze walls block Minnu and the lamp ends the round', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    const seed = 3;
+    final round = makeRound(World.maze, 0, seed).cast<MazePuzzle>();
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.maze, level: 0, seed: seed)));
+    for (final m in round) {
+      // bump the top wall first: Minnu stays put and nothing breaks
+      await tester.tap(find.byKey(const Key('dir-up')));
+      await tester.pump();
+      for (final d in shortestPath(m)) {
+        await tester.tap(find.byKey(Key('dir-${d.name}')));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+    expect(s.stars(World.maze, 0), 3);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('parents area stays shut until the sum is right', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    s.recordStars(World.odd, 0, 2);
+    await tester.pumpWidget(host(s, ParentsScreen(random: Random(1))));
+    final q = tester.widget<Text>(find.byKey(const Key('gate-q'))).data!;
+    final nums = RegExp(r'(\d+) \+ (\d+)').firstMatch(q)!;
+    await tester.enterText(find.byKey(const Key('gate-answer')), '1');
+    await tester.tap(find.byKey(const Key('gate-open')));
+    await tester.pump();
+    expect(find.byKey(const Key('reset')), findsNothing);
+    await tester.enterText(find.byKey(const Key('gate-answer')), '${int.parse(nums[1]!) + int.parse(nums[2]!)}');
+    await tester.tap(find.byKey(const Key('gate-open')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('reset')));
+    await tester.pump();
+    expect(s.stars(World.odd, 0), 0);
+  });
+}
+
+List<Dir> shortestPath(MazePuzzle m) {
+  final prev = <int, (int, Dir)>{};
+  final q = <int>[0];
+  final seen = {0};
+  var head = 0;
+  while (head < q.length) {
+    final c = q[head++];
+    final x = c % m.n, y = c ~/ m.n;
+    for (final d in Dir.values) {
+      if (!m.canMove(x, y, d)) continue;
+      final nc = (y + d.dy) * m.n + x + d.dx;
+      if (seen.add(nc)) {
+        prev[nc] = (c, d);
+        q.add(nc);
+      }
+    }
+  }
+  final path = <Dir>[];
+  var c = m.n * m.n - 1;
+  while (c != 0) {
+    final (p, d) = prev[c]!;
+    path.add(d);
+    c = p;
+  }
+  return path.reversed.toList();
+}

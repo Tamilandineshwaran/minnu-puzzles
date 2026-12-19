@@ -1,0 +1,166 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:minnu_puzzles/logic/data.dart';
+import 'package:minnu_puzzles/logic/generators.dart';
+import 'package:minnu_puzzles/logic/models.dart';
+import 'package:minnu_puzzles/logic/rewards.dart';
+
+final seeds = List.generate(200, (i) => i * 7919 + 13);
+
+void main() {
+  test('patterns: one option completes the repeating unit', () {
+    for (final lvl in [0, 1, 2]) {
+      for (final s in seeds) {
+        final p = Gen(s).pattern(lvl);
+        expect(p.options.toSet().length, p.options.length);
+        expect(p.options.length, lvl == 0 ? 3 : 4);
+        final u = p.unit.length;
+        bool completes(Token t) {
+          final f = [...p.seq]..[p.blank] = t;
+          for (var i = u; i < f.length; i++) {
+            if (f[i] != f[i - u]) return false;
+          }
+          return true;
+        }
+
+        expect(p.options.where(completes).length, 1);
+        expect(completes(p.options[p.answer]), isTrue);
+        expect(p.seq.length, inInclusiveRange(4, 9));
+      }
+    }
+  });
+
+  test('numbers: constant step, one answer, no negatives', () {
+    for (final lvl in [0, 1, 2]) {
+      for (final s in seeds) {
+        final p = Gen(s).number(lvl);
+        final f = [...p.seq]..[p.blank] = p.options[p.answer];
+        for (var i = 1; i < 5; i++) {
+          expect(f[i]! - f[i - 1]!, p.step);
+        }
+        expect(f.every((v) => v! >= 0), isTrue);
+        expect(p.options.every((v) => v >= 0), isTrue);
+        expect(p.options.toSet().length, p.options.length);
+        if (lvl == 0) expect(f.every((v) => v! <= 10), isTrue);
+      }
+    }
+  });
+
+  test('every emoji belongs to one category only', () {
+    final all = [for (final c in kCategories) ...c.items.map((i) => i.emoji)];
+    expect(all.toSet().length, all.length);
+  });
+
+  test('odd one out: exactly one item outside the group', () {
+    for (final lvl in [0, 1, 2]) {
+      for (final s in seeds) {
+        final p = Gen(s).odd(lvl);
+        expect(p.items.length, lvl == 0 ? 4 : 5);
+        final inGroup = p.items.where(p.group.items.contains).toList();
+        expect(inGroup.length, p.items.length - 1);
+        expect(inGroup.contains(p.items[p.answer]), isFalse);
+        if (lvl == 2) {
+          expect(p.group.family, p.odd.family);
+        } else {
+          expect(p.group.family, isNot(p.odd.family));
+        }
+      }
+    }
+  });
+
+  test('size: answer sorts the sizes, display is shuffled', () {
+    for (final lvl in [0, 1, 2]) {
+      for (final s in seeds) {
+        final p = Gen(s).size(lvl);
+        final tapped = p.answer.map((i) => p.items[i]).toList();
+        for (var i = 1; i < tapped.length; i++) {
+          expect(p.ascending ? tapped[i] > tapped[i - 1] : tapped[i] < tapped[i - 1], isTrue);
+        }
+        final sorted = [...p.items]..sort();
+        expect(p.items, isNot(equals(sorted)));
+      }
+    }
+  });
+
+  test('maze: perfect maze with a reachable lamp', () {
+    for (final lvl in [0, 1, 2]) {
+      for (final s in seeds.take(80)) {
+        final m = Gen(s).maze(lvl);
+        expect(solveMaze(m), greaterThanOrEqualTo(2 * (m.n - 1)));
+        var open = 0;
+        for (var y = 0; y < m.n; y++) {
+          for (var x = 0; x < m.n; x++) {
+            if (m.canMove(x, y, Dir.right)) {
+              open++;
+              expect(m.canMove(x + 1, y, Dir.left), isTrue);
+            }
+            if (m.canMove(x, y, Dir.down)) {
+              open++;
+              expect(m.canMove(x, y + 1, Dir.up), isTrue);
+            }
+          }
+        }
+        expect(open, m.n * m.n - 1);
+        expect(m.canMove(0, 0, Dir.up) || m.canMove(0, 0, Dir.left), isFalse);
+      }
+    }
+  });
+
+  test('grid: valid, unique and the right number of blanks', () {
+    const want = [3, 6, 9];
+    for (final lvl in [0, 1, 2]) {
+      for (final s in seeds.take(100)) {
+        final g = Gen(s).grid(lvl);
+        expect(isValidGrid(g.solution, g.n, g.boxes), isTrue);
+        expect(countSolutions(g.puzzle, g.n, g.boxes, 2), 1);
+        final blanks = g.puzzle.where((v) => v == null).length;
+        expect(blanks, inInclusiveRange(want[lvl] - 2, want[lvl]));
+        for (var i = 0; i < g.puzzle.length; i++) {
+          if (g.puzzle[i] != null) expect(g.puzzle[i], g.solution[i]);
+        }
+      }
+    }
+  });
+
+  test('rounds: right length, repeatable, no repeats', () {
+    for (final w in World.values) {
+      for (final lvl in [0, 1, 2]) {
+        final a = makeRound(w, lvl, 42), b = makeRound(w, lvl, 42);
+        expect(a.length, kRoundLength[w]);
+        expect(a.map(puzzleKey).toList(), b.map(puzzleKey).toList());
+        expect(a.map(puzzleKey).toSet().length, a.length);
+      }
+    }
+  });
+
+  test('stars', () {
+    expect(starsFor(0), 3);
+    expect(starsFor(2), 2);
+    expect(starsFor(5), 1);
+  });
+
+  test('rewards: stickers, ranks, daily mix and lamps', () {
+    expect(kStickers.length, 24);
+    expect(kStickers.map((s) => s.emoji).toSet().length, 24);
+    expect(rankFor(0).index, 0);
+    expect(rankFor(10).index, 1);
+    expect(rankFor(54).index, kRanks.length - 1);
+    expect(rankFor(54).next, isNull);
+    expect(rankFor(5).toNext, 5);
+    expect(rankFor(5).progress, closeTo(.5, 1e-9));
+    expect(nextSticker([])!.id, 0);
+    expect(nextSticker([0, 1])!.id, 2);
+    expect(nextSticker(kStickers.map((s) => s.id).toList()), isNull);
+    for (final lvl in [0, 1, 2]) {
+      final a = makeDaily('2026-12-19', lvl), b = makeDaily('2026-12-19', lvl);
+      expect(a.length, 5);
+      expect(a.map(puzzleKey).toList(), b.map(puzzleKey).toList());
+      expect(a.map((p) => p.runtimeType).toSet().length, 5);
+    }
+    expect(makeDaily('2026-12-19', 0).map(puzzleKey).toList(), isNot(makeDaily('2026-12-20', 0).map(puzzleKey).toList()));
+    expect(weekLamps(['2026-12-19', '2026-12-17'], DateTime(2026, 12, 19)), [false, false, false, false, true, false, true]);
+    expect(dayKey(DateTime(2026, 1, 5)), '2026-01-05');
+    expect(dailyLevel(0), 0);
+    expect(dailyLevel(12), 1);
+    expect(dailyLevel(40), 2);
+  });
+}

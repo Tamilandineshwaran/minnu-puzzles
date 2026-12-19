@@ -1,0 +1,536 @@
+/* Minnu Puzzles: web prototype UI. Uses window.PuzzleLogic from logic.js. */
+{
+const L = window.PuzzleLogic;
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- text ----------
+const T = {
+  tagline: ['வடிவம், எண், வழி, கட்டம்: மின்னுவுடன் யோசித்து விளையாடு!', 'Shapes, numbers, mazes and grids: think and play with Minnu!'],
+  play: ['விளையாடு', 'Play'],
+  pick: ['ஒரு விளையாட்டைத் தேர்ந்தெடு', 'Pick a game'],
+  levels: [['எளிது', 'Easy'], ['நடுத்தரம்', 'Medium'], ['கடினம்', 'Hard']],
+  ages: ['5-6', '6-7', '8-9'],
+  locked: ['பூட்டு', 'Locked'],
+  worlds: {
+    pattern: ['வடிவ வரிசை', 'Patterns'], number: ['எண் வரிசை', 'Numbers'], odd: ['பொருந்தாதது', 'Odd one out'],
+    size: ['சிறிது பெரிது', 'Small to big'], maze: ['வழி தேடு', 'Mazes'], grid: ['வடிவக் கட்டம்', 'Shape grid'],
+    daily: ['இன்றைய கலவை', "Today's mix"],
+  },
+  ask: {
+    pattern: ['அடுத்து என்ன வரும்?', 'What comes next?'],
+    patternGap: ['இடைவெளியில் எது வரும்?', 'What goes in the gap?'],
+    number: ['விடுபட்ட எண் எது?', 'Which number is missing?'],
+    odd: ['எது பொருந்தவில்லை?', 'Which one does not belong?'],
+    sizeUp: ['சிறியதிலிருந்து பெரியது வரை தொடு', 'Tap from smallest to biggest'],
+    sizeDown: ['பெரியதிலிருந்து சிறியது வரை தொடு', 'Tap from biggest to smallest'],
+    maze: ['மின்னுவை விளக்கிடம் கொண்டு செல்', 'Take Minnu to the lamp'],
+    grid: ['ஒவ்வொரு வரிசையிலும் நெடுவரிசையிலும் ஒவ்வொரு வடிவமும் ஒருமுறை', 'Every row and column has each shape once'],
+    gridBox: ['சிறிய பெட்டிகளிலும் ஒருமுறை மட்டுமே', 'Each small box too'],
+  },
+  good: [['சூப்பர்!', 'Great!'], ['நன்று!', 'Well done!'], ['சரியாகக் கண்டுபிடித்தாய்!', 'You got it!']],
+  again: ['மீண்டும் முயற்சி செய்!', 'Try again!'],
+  wall: ['அங்கே சுவர் இருக்கிறது', "There's a wall there"],
+  pickCell: ['ஒரு காலி கட்டத்தைத் தொடு', 'Tap an empty square'],
+  hello: ['வணக்கம்! நான் மின்னு. வா, யோசிப்போம்!', "Hi! I'm Minnu. Let's think together!"],
+  done: ['முடிந்தது!', 'All done!'],
+  replay: ['மீண்டும் விளையாடு', 'Play again'],
+  next: ['அடுத்த நிலை', 'Next level'],
+  home: ['முகப்பு', 'Home'],
+  parents: ['பெற்றோர் பகுதி', 'Parents'],
+  gateQ: ['பெற்றோர் மட்டும்: இந்தக் கூட்டலின் விடை?', 'Grown-ups only: what is'],
+  enter: ['திற', 'Open'],
+  reset: ['முன்னேற்றத்தை அழி', 'Clear progress'],
+  resetDone: ['அழிக்கப்பட்டது', 'Cleared'],
+  privacy: ['விளம்பரம் இல்லை. இணையம் தேவையில்லை. எந்தத் தகவலும் சேகரிக்கப்படுவதில்லை. நட்சத்திரங்கள் இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.',
+    'No ads. No internet needed. No data collected. Stars are saved on this device only.'],
+  speak: ['கேள்', 'Listen'],
+  daily: ['இன்றைய புதிர் கலவை', "Today's puzzle mix"],
+  dailyDone: ['இன்று முடிந்தது', 'Done today'],
+  stickers: ['ஸ்டிக்கர் புத்தகம்', 'Sticker book'],
+  newSticker: ['புதிய ஸ்டிக்கர்!', 'New sticker!'],
+  allStickers: ['எல்லா ஸ்டிக்கர்களும் கிடைத்துவிட்டன!', 'You have every sticker!'],
+  week: ['இந்த வாரம்', 'This week'],
+  daysPlayed: ['விளையாடிய நாட்கள்', 'Days played'],
+  combo3: ['அருமை! 3 தொடர்ச்சியாக!', 'Amazing! 3 in a row!'],
+  combo5: ['5 தொடர்ச்சியாக! நீ ஒளிர்கிறாய்!', '5 in a row! You are glowing!'],
+  breakTitle: ['ஓய்வு நேரம்!', 'Break time!'],
+  breakText: ['நன்றாக விளையாடினாய்! கண்களுக்கு ஓய்வு கொடு, மரம் போல் நீட்டி நில்.', 'Great playing! Rest your eyes and stretch tall like a tree.'],
+  takeBreak: ['ஓய்வு எடு', 'Take a break'],
+  oneMore: ['இன்னும் ஒரு சுற்று', 'One more round'],
+  breakSetting: ['ஓய்வு நினைவூட்டல்', 'Break reminder'],
+  off: ['இல்லை', 'Off'],
+  mins: ['நிமி', 'min'],
+  starsWord: ['நட்சத்திரங்கள்', 'stars'],
+  more: ['இன்னும்', 'more to'],
+  sound: ['ஒலி', 'Sound'],
+};
+
+// ---------- state ----------
+const KEY = 'minnu.v1';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+const S = {
+  lang: saved.lang === 'en' ? 1 : 0, sound: saved.sound !== false, stars: saved.stars || {}, view: 'home',
+  stickers: saved.stickers || [], days: saved.days || [], dailyDone: saved.dailyDone || '',
+  breakMins: saved.breakMins === undefined ? 15 : saved.breakMins, sessionStart: Date.now(), lastBreak: Date.now(),
+};
+const hot = window.claude && window.claude.hot;
+function persist() {
+  const data = { lang: S.lang ? 'en' : 'ta', sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins };
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage may be blocked */ }
+}
+if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins }));
+const tx = (pair) => pair[S.lang];
+const tx2 = (pair) => pair[1 - S.lang];
+const starsOf = (w, l) => (S.stars[w] && S.stars[w][l]) || 0;
+const unlocked = (w, l) => l === 0 || starsOf(w, l - 1) > 0;
+const totalStars = () => L.WORLDS.reduce((a, w) => a + [0, 1, 2].reduce((b, l) => b + starsOf(w, l), 0), 0);
+const today = () => L.dayKey(new Date());
+const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- art ----------
+const COLOR = Object.fromEntries(L.COLORS.map((c) => [c.id, c.hex]));
+function shapeSVG(tok, scale = 1) {
+  const c = COLOR[tok.color];
+  const k = 50 - 42 * scale, s = 84 * scale;
+  let d;
+  switch (tok.shape) {
+    case 'circle': d = `<circle cx="50" cy="50" r="${42 * scale}"/>`; break;
+    case 'square': d = `<rect x="${k}" y="${k}" width="${s}" height="${s}" rx="${8 * scale}"/>`; break;
+    case 'triangle': d = `<polygon points="50,${50 - 42 * scale} ${50 + 44 * scale},${50 + 38 * scale} ${50 - 44 * scale},${50 + 38 * scale}"/>`; break;
+    case 'diamond': d = `<polygon points="50,${50 - 44 * scale} ${50 + 36 * scale},50 50,${50 + 44 * scale} ${50 - 36 * scale},50"/>`; break;
+    case 'heart': d = `<path transform="translate(50 52) scale(${scale})" d="M0 34 C-50 2 -38 -40 0 -18 C38 -40 50 2 0 34Z"/>`; break;
+    default: { // star
+      const pts = [];
+      for (let i = 0; i < 10; i++) { const r = (i % 2 ? 19 : 44) * scale, a = Math.PI / 5 * i - Math.PI / 2; pts.push((50 + r * Math.cos(a)).toFixed(1) + ',' + (52 + r * Math.sin(a)).toFixed(1)); }
+      d = `<polygon points="${pts.join(' ')}"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><g fill="${c}" stroke="rgba(0,0,0,.18)" stroke-width="3" stroke-linejoin="round">${d}</g></svg>`;
+}
+function shapeName(tok) {
+  const s = L.SHAPES.find((x) => x.id === tok.shape), c = L.COLORS.find((x) => x.id === tok.color);
+  return S.lang ? `${c.en} ${s.en}` : `${c.ta} ${s.ta}`;
+}
+// Minnu the firefly: original character
+function minnu(size = 120, mood = 'happy', id = '') {
+  const mouth = mood === 'oops' ? '<path d="M53 66 Q60 61 67 66" stroke="#3a2a00" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    : '<path d="M52 63 Q60 72 68 63" stroke="#3a2a00" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  return `<svg ${id ? `id="${id}"` : ''} viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="Minnu the firefly">
+  <circle class="glow" cx="60" cy="88" r="30" fill="#ffd84d" opacity=".55"/>
+  <ellipse cx="34" cy="48" rx="20" ry="13" fill="#d9f4ff" stroke="#7cc6e6" stroke-width="2" transform="rotate(-25 34 48)"/>
+  <ellipse cx="86" cy="48" rx="20" ry="13" fill="#d9f4ff" stroke="#7cc6e6" stroke-width="2" transform="rotate(25 86 48)"/>
+  <ellipse cx="60" cy="86" rx="20" ry="22" fill="#ffe680" stroke="#e2a400" stroke-width="3"/>
+  <path d="M44 80 H76 M43 90 H77" stroke="#e2a400" stroke-width="3"/>
+  <circle cx="60" cy="56" r="22" fill="#ff8a5c" stroke="#c94a2f" stroke-width="3"/>
+  <path d="M50 36 Q44 18 36 16 M70 36 Q76 18 84 16" stroke="#3a2a00" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="36" cy="16" r="5" fill="#ffd84d"/><circle cx="84" cy="16" r="5" fill="#ffd84d"/>
+  <circle cx="52" cy="53" r="6" fill="#fff"/><circle cx="68" cy="53" r="6" fill="#fff"/>
+  <circle cx="53" cy="54" r="3.4" fill="#1d2b2a"/><circle cx="69" cy="54" r="3.4" fill="#1d2b2a"/>
+  <circle cx="45" cy="62" r="3" fill="#ff5c8a" opacity=".6"/><circle cx="75" cy="62" r="3" fill="#ff5c8a" opacity=".6"/>
+  ${mouth}</svg>`;
+}
+const LAMP = '<svg viewBox="0 0 100 100" width="80%" height="80%" aria-label="lamp"><path d="M20 62 Q50 92 80 62 Z" fill="#c97b1e"/><path d="M50 18 Q64 38 50 52 Q36 38 50 18Z" fill="#ff9b2f"/><path d="M50 30 Q56 40 50 48 Q44 40 50 30Z" fill="#ffe680"/><rect x="40" y="56" width="20" height="6" fill="#8a4f10"/></svg>';
+const WORLD_ART = {
+  pattern: () => ['circle', 'triangle', 'circle', 'triangle'].map((s, i) => `<span style="width:38px;height:38px">${shapeSVG({ shape: s, color: i % 2 ? 'blue' : 'red' })}</span>`).join(''),
+  number: () => ['2', '4', '6', '?'].map((n) => `<span class="slot" style="width:38px;height:38px;font-size:18px">${n}</span>`).join(''),
+  odd: () => ['🍎', '🍌', '🥕', '🍇'].map((e) => `<span style="font-size:32px">${e}</span>`).join(''),
+  size: () => [0.4, 0.6, 0.8, 1].map((k) => `<span style="width:42px;height:42px">${shapeSVG({ shape: 'star', color: 'yellow' }, k)}</span>`).join(''),
+  maze: () => `<span style="width:52px;height:52px">${LAMP}</span><span style="width:52px;height:52px">${minnu(52)}</span>`,
+  grid: () => ['heart', 'square', 'diamond'].map((s, i) => `<span style="width:36px;height:36px">${shapeSVG({ shape: s, color: ['purple', 'green', 'orange'][i] })}</span>`).join(''),
+};
+
+// ---------- sound & speech ----------
+let actx = null;
+function tone(notes, type = 'triangle', gap = 0.09, len = 0.18, vol = 0.14) {
+  if (!S.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime;
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = t0 + i * gap;
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + len + 0.02);
+    });
+  } catch (e) { /* audio blocked */ }
+}
+const SFX = {
+  good: () => tone([660, 880, 1175]),
+  step: () => tone([880], 'sine', 0.05, 0.1, 0.1),
+  oops: () => tone([300, 240], 'sine', 0.12, 0.2, 0.1),
+  combo: () => tone([660, 830, 990, 1320], 'triangle', 0.07),
+  win: () => tone([523, 659, 784, 1047, 784, 1047, 1319], 'triangle', 0.11, 0.25, 0.16),
+  sticker: () => tone([1047, 1319, 1568, 2093], 'sine', 0.08, 0.3, 0.12),
+};
+function chirp(good) { (good ? SFX.good : SFX.oops)(); }
+
+// ---------- confetti ----------
+let fx = null;
+function confetti(count = 40, x, y) {
+  if (reduced()) return;
+  if (!fx) {
+    const c = document.createElement('canvas');
+    c.id = 'fx'; c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';
+    document.body.appendChild(c);
+    fx = { c, ctx: c.getContext && c.getContext('2d'), parts: [], running: false };
+  }
+  if (!fx.ctx) return;
+  const W = innerWidth, H = innerHeight;
+  fx.c.width = W * devicePixelRatio; fx.c.height = H * devicePixelRatio;
+  const cx = x ?? W / 2, cy = y ?? H / 3;
+  const cols = ['#ff6b4a', '#ffd84d', '#2a6fdb', '#1f9d55', '#e0457b', '#8e44ad', '#f77f00', '#5ce1e6'];
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 7;
+    fx.parts.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 5, r: 4 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[i % cols.length], life: 70 + Math.random() * 40, star: Math.random() < 0.3 });
+  }
+  if (fx.running) return;
+  fx.running = true;
+  const step = () => {
+    const g = fx.ctx; g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); g.clearRect(0, 0, W, H);
+    fx.parts = fx.parts.filter((p) => p.life-- > 0 && p.y < H + 20);
+    for (const p of fx.parts) {
+      p.vy += 0.28; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.c; g.globalAlpha = Math.min(1, p.life / 30);
+      if (p.star) { g.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? p.r * 0.45 : p.r * 1.2, aa = Math.PI / 5 * k; g.lineTo(rr * Math.cos(aa), rr * Math.sin(aa)); } g.fill(); }
+      else g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+      g.restore();
+    }
+    if (fx.parts.length) requestAnimationFrame(step); else { fx.running = false; g.clearRect(0, 0, W, H); }
+  };
+  requestAnimationFrame(step);
+}
+function burstAt(el, n = 26) { if (!el || !el.getBoundingClientRect) { confetti(n); return; } const b = el.getBoundingClientRect(); confetti(n, b.left + b.width / 2, b.top + b.height / 2); }
+
+function voiceFor(lang) {
+  if (!('speechSynthesis' in window)) return null;
+  const vs = speechSynthesis.getVoices();
+  return vs.find((v) => v.lang.toLowerCase().startsWith(lang) && v.localService) || vs.find((v) => v.lang.toLowerCase().startsWith(lang)) || null;
+}
+function say(text) {
+  const v = voiceFor(S.lang ? 'en' : 'ta');
+  if (!v) return false;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.9; speechSynthesis.speak(u); return true; } catch (e) { return false; }
+}
+
+// ---------- screens ----------
+function setLang(i) {
+  S.lang = i; persist();
+  $('#lang-ta').setAttribute('aria-pressed', String(i === 0));
+  $('#lang-en').setAttribute('aria-pressed', String(i === 1));
+  document.documentElement.lang = i ? 'en' : 'ta';
+  $('#title').innerHTML = S.lang ? 'Minnu Puzzles<small>மின்னு புதிர்கள்</small>' : 'மின்னு புதிர்கள்<small>Minnu Puzzles</small>';
+  render();
+}
+function render() {
+  $('#back').classList.toggle('hide', S.view === 'home');
+  const playing = (S.view === 'play' || S.view === 'result') && R;
+  document.body.style.background = playing ? L.WORLD_COLORS[R.world] : '';
+  ({ home, worlds, play: drawPuzzle, result, parents, stickers }[S.view])();
+}
+function go(view) { S.view = view; if ('speechSynthesis' in window) speechSynthesis.cancel(); render(); window.scrollTo(0, 0); }
+
+function lampsHTML() {
+  const lamps = L.weekLamps(S.days, new Date());
+  return lamps.map((on) => `<span class="lamp ${on ? 'on' : ''}" aria-label="${on ? 'played' : 'not played'}">🪔</span>`).join('');
+}
+function rankHTML() {
+  const tot = totalStars(), rk = L.rankFor(tot);
+  const lo = rk.rank.min, hi = rk.next ? rk.next.min : 54;
+  const pct = rk.next ? Math.round(((tot - lo) / (hi - lo)) * 100) : 100;
+  return `<div class="rank"><div class="jar">${minnu(64)}</div><div style="flex:1">
+    <b>${esc(tx(rk.rank))}</b> <span class="note">${esc(tx2(rk.rank))}</span>
+    <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+    <span class="note">★ ${tot} ${esc(tx(T.starsWord))}${rk.next ? ` · ${rk.toNext} ${esc(tx(T.more))} ${esc(tx(rk.next))}` : ''}</span></div></div>`;
+}
+
+function home() {
+  const dailyDone = S.dailyDone === today();
+  app.innerHTML = `<section class="hero">
+    <div>${minnu(260, 'happy', 'hero-minnu').replace('width="260" height="260"', 'width="100%" height="100%" style="max-height:300px"')}</div>
+    <div><p>${esc(tx(T.tagline))}</p>
+      <button class="big" id="play">${esc(tx(T.play))}</button>
+      <div class="row" style="justify-content:flex-start">
+        <button class="pill" id="snd" aria-pressed="${S.sound}">${esc(tx(T.sound))}</button>
+        <button class="pill" id="par">${esc(tx(T.parents))}</button>
+      </div></div></section>
+    <div class="cards">
+      <button class="tile daily" id="daily"><span class="te">🎁</span><b>${esc(tx(T.daily))}</b><span>${dailyDone ? '✓ ' + esc(tx(T.dailyDone)) : esc(tx2(T.daily))}</span></button>
+      <button class="tile book" id="book"><span class="te">📒</span><b>${esc(tx(T.stickers))}</b><span>${S.stickers.length} / ${L.STICKERS.length}</span></button>
+    </div>
+    <div class="panel">${rankHTML()}
+      <div class="weekrow"><span class="note">${esc(tx(T.week))}</span><span class="lamps">${lampsHTML()}</span><span class="note">${esc(tx(T.daysPlayed))}: ${S.days.length}</span></div>
+      <div class="coach">${minnu(56)}<div class="bubble">${esc(tx(T.hello))}<div class="note">${esc(tx2(T.hello))}</div></div></div></div>`;
+  $('#play').onclick = () => go('worlds');
+  $('#daily').onclick = () => startDaily();
+  $('#book').onclick = () => go('stickers');
+  $('#snd').onclick = () => { S.sound = !S.sound; persist(); render(); };
+  $('#par').onclick = () => go('parents');
+}
+
+function worlds() {
+  app.innerHTML = `<h2 style="color:#fff;margin:4px 0 12px;font-size:24px">${esc(tx(T.pick))}</h2><div class="worlds">${L.WORLDS.map((w) => `
+    <div class="world" style="--wc:${L.WORLD_COLORS[w]}"><div class="art">${WORLD_ART[w]()}</div>
+      <h2>${esc(tx(T.worlds[w]))}</h2><p class="sub">${esc(tx2(T.worlds[w]))}</p>
+      <div class="lv">${[0, 1, 2].map((l) => {
+        const st = starsOf(w, l), open = unlocked(w, l);
+        return `<button data-w="${w}" data-l="${l}" ${open ? '' : 'disabled'} aria-label="${esc(tx(T.worlds[w]) + ' ' + tx(T.levels[l]))}">
+          <b>${esc(tx(T.levels[l]))}</b>${open ? `<span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span>` : '🔒'}<br><span class="note">${T.ages[l]}</span></button>`;
+      }).join('')}</div></div>`).join('')}</div>`;
+  app.querySelectorAll('.lv button').forEach((b) => { b.onclick = () => startRound(b.dataset.w, +b.dataset.l); });
+}
+
+let R = null; // current round
+function startRound(world, level) {
+  const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+  R = { world, level, puzzles: L.makeRound(world, level, seed), i: 0, mistakes: 0, combo: 0, local: {} };
+  go('play');
+}
+function startDaily() {
+  R = { world: 'daily', level: L.dailyLevel(totalStars()), puzzles: L.makeDaily(today(), L.dailyLevel(totalStars())), i: 0, mistakes: 0, combo: 0, local: {} };
+  go('play');
+}
+
+function header(ask) {
+  const n = R.puzzles.length;
+  return `<div class="bar"><div class="dots">${R.puzzles.map((_, i) => `<i class="${i < R.i ? 'on' : ''}"></i>`).join('')}</div>
+    <span class="combo ${R.combo >= 2 ? '' : 'hide'}" id="combo">✨ x${R.combo}</span>
+    <button class="pill" id="speak" ${voiceFor(S.lang ? 'en' : 'ta') ? '' : 'disabled title="No voice on this device"'}>${esc(tx(T.speak))}</button></div>
+    <div class="panel"><p class="prompt">${esc(tx(ask))}</p><p class="prompt2">${esc(tx2(ask))}</p><div id="area"></div>
+    <div class="coach"><span id="mn">${minnu(64)}</span><div class="bubble" id="msg">${R.i + 1} / ${n}</div></div></div>`;
+}
+function coach(pair, mood) {
+  $('#msg').innerHTML = `${esc(tx(pair))}<div class="note">${esc(tx2(pair))}</div>`;
+  $('#mn').innerHTML = minnu(64, mood);
+  const m = $('#mn'); m.classList.remove('hop'); void m.offsetWidth; if (mood === 'happy') m.classList.add('hop');
+}
+function wrong(el, pair = T.again) {
+  R.mistakes++; R.combo = 0; SFX.oops(); coach(pair, 'oops');
+  const c = $('#combo'); if (c) c.classList.add('hide');
+  if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+}
+function right(extra, el) {
+  R.combo++;
+  let msg = extra || T.good[Math.floor(Math.random() * T.good.length)];
+  if (!extra && R.combo === 3) msg = T.combo3;
+  if (!extra && R.combo === 5) msg = T.combo5;
+  if (R.combo === 3 || R.combo === 5) { SFX.combo(); confetti(60); } else { SFX.good(); burstAt(el); }
+  const c = $('#combo'); if (c) { c.textContent = '✨ x' + R.combo; c.classList.toggle('hide', R.combo < 2); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+  coach(msg, 'happy');
+  setTimeout(() => { R.i++; R.local = {}; if (R.i >= R.puzzles.length) finish(); else render(); }, extra ? 2200 : 1000);
+}
+
+function drawPuzzle() {
+  const p = R.puzzles[R.i];
+  let ask = T.ask[p.type];
+  if (p.type === 'pattern' && p.blank !== p.seq.length - 1) ask = T.ask.patternGap;
+  if (p.type === 'size') ask = p.ascending ? T.ask.sizeUp : T.ask.sizeDown;
+  if (p.type === 'grid' && p.boxes) ask = [T.ask.grid[0] + '. ' + T.ask.gridBox[0], T.ask.grid[1] + '. ' + T.ask.gridBox[1]];
+  app.innerHTML = header(ask);
+  $('#speak').onclick = () => say(tx(ask));
+  ({ pattern: drawSeq, number: drawSeq, odd: drawOdd, size: drawSize, maze: drawMaze, grid: drawGrid })[p.type](p, $('#area'));
+}
+
+function drawSeq(p, area) {
+  const isNum = p.type === 'number';
+  const cell = (v) => (isNum ? esc(v) : shapeSVG(v, 0.9));
+  area.innerHTML = `<div class="seq">${p.seq.map((v, i) => `<div class="slot ${v === null ? 'q' : ''}" ${v === null ? 'id="gap"' : ''} aria-label="${v === null ? '?' : esc(isNum ? v : shapeName(v))}">${v === null ? '?' : cell(v)}</div>`).join('')}</div>
+    <div class="opts">${p.options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="${esc(isNum ? o : shapeName(o))}">${cell(o)}</button>`).join('')}</div>`;
+  area.querySelectorAll('.opt').forEach((b) => {
+    b.onclick = () => {
+      if (R.local.done) return;
+      if (+b.dataset.i === p.answer) {
+        R.local.done = true; b.classList.add('good');
+        const g = $('#gap'); g.classList.remove('q'); g.classList.add('fill'); g.innerHTML = cell(p.options[p.answer]);
+        right(null, g);
+      } else wrong(b);
+    };
+  });
+}
+
+function drawOdd(p, area) {
+  area.innerHTML = `<div class="opts">${p.items.map((it, i) => `<button class="opt emo" data-i="${i}" aria-label="${esc(S.lang ? it.en : it.ta)}">${it.e}<span>${esc(S.lang ? it.en : it.ta)}</span></button>`).join('')}</div>`;
+  area.querySelectorAll('.opt').forEach((b) => {
+    b.onclick = () => {
+      if (R.local.done) return;
+      if (+b.dataset.i === p.answer) {
+        R.local.done = true; b.classList.add('good');
+        const o = p.items[p.answer];
+        right([`${o.ta} பொருந்தாது. மற்றவை ${p.groupCat.ta}.`, `The ${o.en} doesn't belong. The others are ${p.groupCat.en}.`], b);
+      } else wrong(b);
+    };
+  });
+}
+
+function drawSize(p, area) {
+  R.local.next = R.local.next || 0;
+  area.innerHTML = `<div class="opts" style="align-items:flex-end">${p.items.map((s, i) => {
+    const pos = p.answer.indexOf(i), tapped = pos < R.local.next;
+    return `<button class="opt ${tapped ? 'good' : ''}" data-i="${i}" style="position:relative" aria-label="size ${Math.round(s * 100)}">${shapeSVG(p.token, s)}${tapped ? `<b style="position:absolute;top:2px;right:8px;font-size:18px">${pos + 1}</b>` : ''}</button>`;
+  }).join('')}</div>`;
+  area.querySelectorAll('.opt').forEach((b) => {
+    b.onclick = () => {
+      const i = +b.dataset.i;
+      if (p.answer.indexOf(i) < R.local.next || R.local.done) return;
+      if (p.answer[R.local.next] === i) {
+        R.local.next++;
+        if (R.local.next === p.answer.length) { R.local.done = true; drawSize(p, area); right(null, area); }
+        else { SFX.step(); drawSize(p, area); }
+      } else wrong(b);
+    };
+  });
+}
+
+function drawMaze(p, area) {
+  R.local.pos = R.local.pos || [0, 0];
+  const n = p.n, bw = n > 5 ? 3 : 4;
+  const cells = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const w = p.walls[y * n + x];
+    const st = `border-top-width:${w & 1 ? bw : 0}px;border-right-width:${w & 2 ? bw : 0}px;border-bottom-width:${w & 4 ? bw : 0}px;border-left-width:${w & 8 ? bw : 0}px`;
+    const here = R.local.pos[0] === x && R.local.pos[1] === y;
+    const goal = x === n - 1 && y === n - 1;
+    cells.push(`<div data-x="${x}" data-y="${y}" style="${st}">${here ? minnu(Math.round(300 / n)).replace(/width="\d+" height="\d+"/, 'width="92%" height="92%"') : goal ? LAMP : ''}</div>`);
+  }
+  area.innerHTML = `<div class="maze" id="mz" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)">${cells.join('')}</div>
+    <div class="pad"><span></span><button data-d="N" aria-label="up">↑</button><span></span>
+    <button data-d="W" aria-label="left">←</button><button data-d="S" aria-label="down">↓</button><button data-d="E" aria-label="right">→</button></div>`;
+  const move = (d) => {
+    if (R.local.done) return;
+    const [x, y] = R.local.pos;
+    if (!L.canMove(p, x, y, d)) { SFX.oops(); coach(T.wall, 'oops'); return; }
+    const dx = { N: 0, E: 1, S: 0, W: -1 }[d], dy = { N: -1, E: 0, S: 1, W: 0 }[d];
+    R.local.pos = [x + dx, y + dy];
+    if (R.local.pos[0] === n - 1 && R.local.pos[1] === n - 1) { R.local.done = true; drawMaze(p, area); right(null, $('#mz')); }
+    else { drawMaze(p, area); SFX.step(); }
+  };
+  area.querySelectorAll('.pad button').forEach((b) => { b.onclick = () => move(b.dataset.d); });
+  area.querySelectorAll('#mz div').forEach((c) => {
+    c.onclick = () => {
+      const [x, y] = R.local.pos, cx = +c.dataset.x, cy = +c.dataset.y;
+      const d = cx === x + 1 && cy === y ? 'E' : cx === x - 1 && cy === y ? 'W' : cy === y + 1 && cx === x ? 'S' : cy === y - 1 && cx === x ? 'N' : null;
+      if (d) move(d);
+    };
+  });
+  let sx = 0, sy = 0;
+  const mz = $('#mz');
+  mz.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+  mz.addEventListener('pointerup', (e) => {
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
+    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N'));
+  });
+  R.local.keys = (e) => { const d = { ArrowUp: 'N', ArrowDown: 'S', ArrowLeft: 'W', ArrowRight: 'E' }[e.key]; if (d && S.view === 'play' && R.puzzles[R.i] === p) { e.preventDefault(); move(d); } };
+  window.onkeydown = R.local.keys;
+}
+
+function drawGrid(p, area) {
+  R.local.board = R.local.board || p.puzzle.slice();
+  const b = R.local.board, n = p.n, sel = R.local.sel;
+  const gap = (i) => (p.boxes ? `margin-right:${i % n === 1 ? 6 : 0}px;margin-bottom:${Math.floor(i / n) === 1 ? 6 : 0}px` : '');
+  area.innerHTML = `<div class="grid" style="grid-template-columns:repeat(${n},1fr)">${b.map((v, i) => `<button data-i="${i}" class="${p.puzzle[i] !== null ? 'given' : ''} ${sel === i ? 'sel' : ''}" style="${gap(i)}" aria-label="${v === null ? 'empty' : esc(shapeName(p.symbols[v]))}">${v === null ? '' : shapeSVG(p.symbols[v], 0.85)}</button>`).join('')}</div>
+    <div class="opts">${p.symbols.map((s, k) => `<button class="opt" data-k="${k}" aria-label="${esc(shapeName(s))}" style="width:72px;height:72px">${shapeSVG(s, 0.85)}</button>`).join('')}</div>`;
+  area.querySelectorAll('.grid button').forEach((c) => {
+    c.onclick = () => { const i = +c.dataset.i; if (p.puzzle[i] !== null || b[i] !== null) return; R.local.sel = i; drawGrid(p, area); };
+  });
+  area.querySelectorAll('.opts .opt').forEach((o) => {
+    o.onclick = () => {
+      if (R.local.done) return;
+      const i = R.local.sel;
+      if (i === undefined || b[i] !== null) { coach(T.pickCell, 'happy'); return; }
+      const k = +o.dataset.k;
+      if (p.solution[i] === k) {
+        b[i] = k; R.local.sel = undefined;
+        const nextEmpty = b.indexOf(null);
+        if (nextEmpty < 0) { R.local.done = true; drawGrid(p, area); right(null, area); }
+        else { R.local.sel = nextEmpty; SFX.step(); drawGrid(p, area); }
+      } else wrong(o);
+    };
+  });
+  if (R.local.sel === undefined) { const e = b.indexOf(null); if (e >= 0) { R.local.sel = e; drawGrid(p, area); } }
+}
+
+function finish() {
+  const st = L.starsFor(R.mistakes);
+  if (R.world === 'daily') S.dailyDone = today();
+  else {
+    S.stars[R.world] = S.stars[R.world] || [0, 0, 0];
+    S.stars[R.world][R.level] = Math.max(S.stars[R.world][R.level] || 0, st);
+  }
+  if (!S.days.includes(today())) S.days.push(today());
+  const sticker = L.nextSticker(S.stickers);
+  if (sticker) S.stickers.push(sticker.id);
+  persist();
+  const due = S.breakMins > 0 && Date.now() - S.lastBreak >= S.breakMins * 60000;
+  R.result = { st, sticker, due };
+  go('result');
+}
+function result() {
+  const { st, sticker, due } = R.result;
+  const hasNext = R.world !== 'daily' && R.level < 2;
+  app.innerHTML = `<div class="panel result">
+    ${due ? `<div class="break"><p class="prompt">${esc(tx(T.breakTitle))}</p><p>${esc(tx(T.breakText))}</p><p class="note">${esc(tx2(T.breakText))}</p>
+      <div class="row"><button class="coral" id="brk">${esc(tx(T.takeBreak))}</button><button class="ghost" id="more">${esc(tx(T.oneMore))}</button></div></div>` : ''}
+    <div class="hop">${minnu(130)}</div><p class="prompt">${esc(tx(T.done))}</p><p class="prompt2">${esc(tx2(T.done))}</p>
+    <div class="stars" aria-label="${st} stars">${[0, 1, 2].map((i) => `<span class="sp" style="animation-delay:${i * 0.25}s">${i < st ? '★' : '☆'}</span>`).join('')}</div>
+    ${sticker ? `<div class="newst"><span class="big-st">${sticker.e}</span><b>${esc(tx(T.newSticker))}</b> ${esc(S.lang ? sticker.en : sticker.ta)}</div>`
+      : `<p><b>${esc(tx(T.allStickers))}</b></p>`}
+    ${rankHTML()}
+    <div class="row">${R.world === 'daily' ? '' : `<button class="ghost" id="again">${esc(tx(T.replay))}</button>`}
+    ${hasNext ? `<button class="coral" id="next">${esc(tx(T.next))}</button>` : ''}
+    <button class="ghost" id="hm">${esc(tx(R.world === 'daily' ? T.home : T.pick))}</button></div></div>`;
+  SFX.win(); confetti(120);
+  if (sticker) setTimeout(SFX.sticker, 900);
+  if ($('#again')) $('#again').onclick = () => startRound(R.world, R.level);
+  if (hasNext) $('#next').onclick = () => startRound(R.world, R.level + 1);
+  $('#hm').onclick = () => go(R.world === 'daily' ? 'home' : 'worlds');
+  if (due) {
+    $('#brk').onclick = () => { S.lastBreak = Date.now(); go('home'); };
+    $('#more').onclick = () => { S.lastBreak = Date.now(); $('.break').remove(); };
+  }
+}
+
+function stickers() {
+  app.innerHTML = `<div class="panel"><p class="prompt">${esc(tx(T.stickers))}</p><p class="prompt2">${S.stickers.length} / ${L.STICKERS.length}</p>
+    <div class="sbook">${L.STICKERS.map((st) => S.stickers.includes(st.id)
+      ? `<div class="sticker"><span>${st.e}</span><b>${esc(S.lang ? st.en : st.ta)}</b></div>`
+      : `<div class="sticker empty" aria-label="locked"><span>?</span></div>`).join('')}</div></div>`;
+}
+
+let gate = null;
+function parents() {
+  if (!gate || !gate.open) {
+    const a = 11 + Math.floor(Math.random() * 30), b2 = 12 + Math.floor(Math.random() * 30);
+    gate = { a, b: b2, open: false };
+    app.innerHTML = `<div class="panel gate"><p class="prompt">${esc(tx(T.parents))}</p>
+      <p>${esc(tx(T.gateQ))} ${a} + ${b2}?</p>
+      <form id="gf"><input id="gate-answer" inputmode="numeric" autocomplete="off" aria-label="answer"> <button class="coral" type="submit">${esc(tx(T.enter))}</button></form></div>`;
+    $('#gf').onsubmit = (e) => { e.preventDefault(); if (+$('#gate-answer').value === gate.a + gate.b) { gate.open = true; render(); } else { $('#gate-answer').value = ''; } };
+    return;
+  }
+  const rows = L.WORLDS.map((w) => `<tr><td>${esc(tx(T.worlds[w]))}</td>${[0, 1, 2].map((l) => `<td class="st">${'★'.repeat(starsOf(w, l))}${'☆'.repeat(3 - starsOf(w, l))}</td>`).join('')}</tr>`).join('');
+  app.innerHTML = `<div class="panel"><p class="prompt">${esc(tx(T.parents))}</p>
+    <table><thead><tr><th></th>${T.levels.map((lv) => `<th>${esc(tx(lv))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+    <p>${esc(tx(T.daysPlayed))}: ${S.days.length} · ${esc(tx(T.stickers))}: ${S.stickers.length} / ${L.STICKERS.length}</p>
+    <p><b>${esc(tx(T.breakSetting))}</b></p>
+    <div class="row" style="justify-content:flex-start">${[0, 10, 15, 20].map((m) => `<button class="pill brk" data-m="${m}" aria-pressed="${S.breakMins === m}" style="color:inherit;background:${S.breakMins === m ? 'var(--glow)' : 'var(--cell)'}">${m ? m + ' ' + esc(tx(T.mins)) : esc(tx(T.off))}</button>`).join('')}</div>
+    <p class="note">${esc(tx(T.privacy))}</p>
+    <button class="ghost" id="rst">${esc(tx(T.reset))}</button> <span id="rsm" class="note"></span></div>`;
+  app.querySelectorAll('.brk').forEach((b) => { b.onclick = () => { S.breakMins = +b.dataset.m; persist(); render(); }; });
+  $('#rst').onclick = () => { S.stars = {}; S.stickers = []; S.days = []; S.dailyDone = ''; persist(); render(); $('#rsm').textContent = tx(T.resetDone); };
+}
+
+$('#lang-ta').onclick = () => setLang(0);
+$('#lang-en').onclick = () => setLang(1);
+$('#back').onclick = () => { window.onkeydown = null; if ((S.view === 'play' || S.view === 'result') && R && R.world !== 'daily') go('worlds'); else { if (gate) gate.open = false; go('home'); } };
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (S.view === 'play') { const b = $('#speak'); if (b) b.disabled = !voiceFor(S.lang ? 'en' : 'ta'); } };
+window.__minnuRound = () => R; // used by the smoke test
+const boot = (d) => {
+  if (d && d.stars) { S.stars = d.stars; S.lang = d.lang || 0; S.sound = d.sound !== false; S.stickers = d.stickers || S.stickers; S.days = d.days || S.days; S.dailyDone = d.dailyDone || S.dailyDone; if (d.breakMins !== undefined) S.breakMins = d.breakMins; }
+  setLang(S.lang);
+};
+if (hot) hot.ready(boot); else boot({});
+}

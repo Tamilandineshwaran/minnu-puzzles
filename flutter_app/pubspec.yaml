@@ -1,0 +1,23 @@
+name: minnu_puzzles  # Dart package name. CHANGE ME if you rename the app.
+description: Minnu Puzzles - offline Tamil and English logic puzzles for children aged 5 to 9.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'  # Flutter 3.27 or newer
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.0   # saves stars and language on the device only
+  audioplayers: ^6.1.0         # plays the bundled sound effects (offline)
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sounds/
