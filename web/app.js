@@ -47,6 +47,7 @@ const T = {
     'No ads. No internet needed. No data collected. Stars are saved on this device only.'],
   speak: ['கேள்', 'Listen'],
   daily: ['இன்றைய புதிர் கலவை', "Today's puzzle mix"],
+  dailySub: ['5 புதிய புதிர்கள்', '5 new puzzles'],
   dailyDone: ['இன்று முடிந்தது', 'Done today'],
   stickers: ['ஸ்டிக்கர் புத்தகம்', 'Sticker book'],
   newSticker: ['புதிய ஸ்டிக்கர்!', 'New sticker!'],
@@ -83,7 +84,6 @@ function persist() {
 }
 if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins }));
 const tx = (pair) => pair[S.lang];
-const tx2 = (pair) => pair[1 - S.lang];
 const starsOf = (w, l) => (S.stars[w] && S.stars[w][l]) || 0;
 const unlocked = (w, l) => l === 0 || starsOf(w, l - 1) > 0;
 const totalStars = () => L.WORLDS.reduce((a, w) => a + [0, 1, 2].reduce((b, l) => b + starsOf(w, l), 0), 0);
@@ -222,7 +222,7 @@ function setLang(i) {
   $('#lang-ta').setAttribute('aria-pressed', String(i === 0));
   $('#lang-en').setAttribute('aria-pressed', String(i === 1));
   document.documentElement.lang = i ? 'en' : 'ta';
-  $('#title').innerHTML = S.lang ? 'Minnu Puzzles<small>மின்னு புதிர்கள்</small>' : 'மின்னு புதிர்கள்<small>Minnu Puzzles</small>';
+  $('#title').textContent = S.lang ? 'Minnu Puzzles' : 'மின்னு புதிர்கள்';
   render();
 }
 function render() {
@@ -242,7 +242,7 @@ function rankHTML() {
   const lo = rk.rank.min, hi = rk.next ? rk.next.min : 54;
   const pct = rk.next ? Math.round(((tot - lo) / (hi - lo)) * 100) : 100;
   return `<div class="rank"><div class="jar">${minnu(64)}</div><div style="flex:1">
-    <b>${esc(tx(rk.rank))}</b> <span class="note">${esc(tx2(rk.rank))}</span>
+    <b>${esc(tx(rk.rank))}</b>
     <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
     <span class="note">★ ${tot} ${esc(tx(T.starsWord))}${rk.next ? ` · ${rk.toNext} ${esc(tx(T.more))} ${esc(tx(rk.next))}` : ''}</span></div></div>`;
 }
@@ -258,12 +258,12 @@ function home() {
         <button class="pill" id="par">${esc(tx(T.parents))}</button>
       </div></div></section>
     <div class="cards">
-      <button class="tile daily" id="daily"><span class="te">🎁</span><b>${esc(tx(T.daily))}</b><span>${dailyDone ? '✓ ' + esc(tx(T.dailyDone)) : esc(tx2(T.daily))}</span></button>
+      <button class="tile daily" id="daily"><span class="te">🎁</span><b>${esc(tx(T.daily))}</b><span>${dailyDone ? '✓ ' + esc(tx(T.dailyDone)) : esc(tx(T.dailySub))}</span></button>
       <button class="tile book" id="book"><span class="te">📒</span><b>${esc(tx(T.stickers))}</b><span>${S.stickers.length} / ${L.STICKERS.length}</span></button>
     </div>
     <div class="panel">${rankHTML()}
       <div class="weekrow"><span class="note">${esc(tx(T.week))}</span><span class="lamps">${lampsHTML()}</span><span class="note">${esc(tx(T.daysPlayed))}: ${S.days.length}</span></div>
-      <div class="coach">${minnu(56)}<div class="bubble">${esc(tx(T.hello))}<div class="note">${esc(tx2(T.hello))}</div></div></div></div>`;
+      <div class="coach">${minnu(56)}<div class="bubble">${esc(tx(T.hello))}</div></div></div>`;
   $('#play').onclick = () => go('worlds');
   $('#daily').onclick = () => startDaily();
   $('#book').onclick = () => go('stickers');
@@ -274,7 +274,7 @@ function home() {
 function worlds() {
   app.innerHTML = `<h2 style="color:#fff;margin:4px 0 12px;font-size:24px">${esc(tx(T.pick))}</h2><div class="worlds">${L.WORLDS.map((w) => `
     <div class="world" style="--wc:${L.WORLD_COLORS[w]}"><div class="art">${WORLD_ART[w]()}</div>
-      <h2>${esc(tx(T.worlds[w]))}</h2><p class="sub">${esc(tx2(T.worlds[w]))}</p>
+      <h2>${esc(tx(T.worlds[w]))}</h2>
       <div class="lv">${[0, 1, 2].map((l) => {
         const st = starsOf(w, l), open = unlocked(w, l);
         return `<button data-w="${w}" data-l="${l}" ${open ? '' : 'disabled'} aria-label="${esc(tx(T.worlds[w]) + ' ' + tx(T.levels[l]))}">
@@ -299,11 +299,11 @@ function header(ask) {
   return `<div class="bar"><div class="dots">${R.puzzles.map((_, i) => `<i class="${i < R.i ? 'on' : ''}"></i>`).join('')}</div>
     <span class="combo ${R.combo >= 2 ? '' : 'hide'}" id="combo">✨ x${R.combo}</span>
     <button class="pill" id="speak" ${voiceFor(S.lang ? 'en' : 'ta') ? '' : 'disabled title="No voice on this device"'}>${esc(tx(T.speak))}</button></div>
-    <div class="panel"><p class="prompt">${esc(tx(ask))}</p><p class="prompt2">${esc(tx2(ask))}</p><div id="area"></div>
+    <div class="panel"><p class="prompt">${esc(tx(ask))}</p><div style="height:12px"></div><div id="area"></div>
     <div class="coach"><span id="mn">${minnu(64)}</span><div class="bubble" id="msg">${R.i + 1} / ${n}</div></div></div>`;
 }
 function coach(pair, mood) {
-  $('#msg').innerHTML = `${esc(tx(pair))}<div class="note">${esc(tx2(pair))}</div>`;
+  $('#msg').textContent = tx(pair);
   $('#mn').innerHTML = minnu(64, mood);
   const m = $('#mn'); m.classList.remove('hop'); void m.offsetWidth; if (mood === 'happy') m.classList.add('hop');
 }
@@ -472,9 +472,9 @@ function result() {
   const { st, sticker, due } = R.result;
   const hasNext = R.world !== 'daily' && R.level < 2;
   app.innerHTML = `<div class="panel result">
-    ${due ? `<div class="break"><p class="prompt">${esc(tx(T.breakTitle))}</p><p>${esc(tx(T.breakText))}</p><p class="note">${esc(tx2(T.breakText))}</p>
+    ${due ? `<div class="break"><p class="prompt">${esc(tx(T.breakTitle))}</p><p>${esc(tx(T.breakText))}</p>
       <div class="row"><button class="coral" id="brk">${esc(tx(T.takeBreak))}</button><button class="ghost" id="more">${esc(tx(T.oneMore))}</button></div></div>` : ''}
-    <div class="hop">${minnu(130)}</div><p class="prompt">${esc(tx(T.done))}</p><p class="prompt2">${esc(tx2(T.done))}</p>
+    <div class="hop">${minnu(130)}</div><p class="prompt">${esc(tx(T.done))}</p>
     <div class="stars" aria-label="${st} stars">${[0, 1, 2].map((i) => `<span class="sp" style="animation-delay:${i * 0.25}s">${i < st ? '★' : '☆'}</span>`).join('')}</div>
     ${sticker ? `<div class="newst"><span class="big-st">${sticker.e}</span><b>${esc(tx(T.newSticker))}</b> ${esc(S.lang ? sticker.en : sticker.ta)}</div>`
       : `<p><b>${esc(tx(T.allStickers))}</b></p>`}

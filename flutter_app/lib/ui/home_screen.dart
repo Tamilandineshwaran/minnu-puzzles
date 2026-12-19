@@ -43,7 +43,7 @@ class HomeScreen extends StatelessWidget {
                 color: kCoral,
                 emoji: '🎁',
                 title: s.t(Str.daily),
-                sub: s.dailyDoneToday ? '✓ ${s.t(Str.dailyDone)}' : s.t2(Str.daily),
+                sub: s.dailyDoneToday ? '✓ ${s.t(Str.dailyDone)}' : s.t(Str.dailySub),
                 onTap: () => open(const PlayScreen(world: null, level: 0)),
               ),
             ),

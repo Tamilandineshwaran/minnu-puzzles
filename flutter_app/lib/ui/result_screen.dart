@@ -46,7 +46,6 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final cs = Theme.of(context).colorScheme;
     final r = widget.reward;
     final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     Widget popIn(Widget child, int delayMs) => TweenAnimationBuilder<double>(
@@ -72,7 +71,6 @@ class _ResultScreenState extends State<ResultScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(s.t(Str.breakTitle), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                     Text(s.t(Str.breakText), style: const TextStyle(fontSize: 17)),
-                    Text(s.t2(Str.breakText), style: TextStyle(fontSize: 13, color: cs.onSurface.withValues(alpha: .65))),
                     const SizedBox(height: 10),
                     Wrap(spacing: 10, runSpacing: 10, children: [
                       FilledButton(
@@ -101,7 +99,6 @@ class _ResultScreenState extends State<ResultScreen> {
               child: Column(children: [
                 const HoppingMinnu(hops: 1, size: 130),
                 Text(s.t(Str.done), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-                Text(s.t2(Str.done), style: TextStyle(color: cs.onSurface.withValues(alpha: .65))),
                 Row(mainAxisAlignment: MainAxisAlignment.center, key: const Key('result-stars'), children: [
                   for (var i = 0; i < 3; i++)
                     popIn(Text(i < r.stars ? '★' : '☆', style: const TextStyle(fontSize: 60, color: kStar)), 250 * i),

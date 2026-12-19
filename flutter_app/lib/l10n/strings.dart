@@ -29,6 +29,7 @@ class Str {
   );
 
   static const daily = ('இன்றைய புதிர் கலவை', "Today's puzzle mix");
+  static const dailySub = ('5 புதிய புதிர்கள்', '5 new puzzles');
   static const dailyShort = ('இன்றைய கலவை', "Today's mix");
   static const dailyDone = ('இன்று முடிந்தது', 'Done today');
   static const stickers = ('ஸ்டிக்கர் புத்தகம்', 'Sticker book');

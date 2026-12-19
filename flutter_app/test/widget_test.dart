@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minnu_puzzles/app_state.dart';
+import 'package:minnu_puzzles/l10n/strings.dart';
 import 'package:minnu_puzzles/logic/generators.dart';
 import 'package:minnu_puzzles/logic/models.dart';
 import 'package:minnu_puzzles/main.dart';
@@ -69,12 +70,18 @@ void main() {
     final s = await freshState();
     await tester.pumpWidget(MinnuApp(state: s));
     expect(find.text('மின்னு புதிர்கள்'), findsOneWidget);
+    // only the chosen language shows
+    expect(find.text('Minnu Puzzles'), findsNothing);
+    expect(find.text(Str.tagline.$2), findsNothing);
     await tester.tap(find.text('English'));
     await tester.pump();
     expect(find.text('Minnu Puzzles'), findsOneWidget);
+    expect(find.text('மின்னு புதிர்கள்'), findsNothing);
+    expect(find.text(Str.tagline.$1), findsNothing);
     await tester.tap(find.byKey(const Key('play')));
     await tester.pumpAndSettle();
     expect(find.text('Patterns'), findsOneWidget);
+    expect(find.text('வடிவ வரிசை'), findsNothing);
     // medium is locked until easy has a star
     final medium = tester.widget<OutlinedButton>(find.byKey(const Key('level-pattern-1')));
     expect(medium.onPressed, isNull);

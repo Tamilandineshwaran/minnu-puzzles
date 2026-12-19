@@ -118,7 +118,6 @@ class _PlayScreenState extends State<PlayScreen> {
     final s = AppScope.of(context);
     final p = puzzles[index];
     final ask = Str.ask(p);
-    final cs = Theme.of(context).colorScheme;
     final body = switch (p) {
       PatternPuzzle() || NumberPuzzle() || OddPuzzle() => ChoiceView(key: ValueKey(index), puzzle: p, onRight: _right, onWrong: _wrong),
       SizePuzzle q => SizeView(key: ValueKey(index), puzzle: q, onRight: _right, onWrong: _wrong, onStep: _step),
@@ -161,7 +160,6 @@ class _PlayScreenState extends State<PlayScreen> {
             Panel(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(s.t(ask), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.15)),
-                Text(s.t2(ask), style: TextStyle(fontSize: 15, color: cs.onSurface.withValues(alpha: .65))),
                 const SizedBox(height: 14),
                 body,
                 const SizedBox(height: 16),

@@ -43,7 +43,6 @@ class AppState extends ChangeNotifier {
   late DateTime lastBreak;
 
   String t(Bi s) => english ? s.$2 : s.$1;
-  String t2(Bi s) => english ? s.$1 : s.$2; // the other language, shown smaller
 
   int stars(World w, int level) => _stars[w]![level];
   bool unlocked(World w, int level) => level == 0 || stars(w, level - 1) > 0;

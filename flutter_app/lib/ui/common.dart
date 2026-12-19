@@ -31,7 +31,6 @@ class TopBar extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.t(t), style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800, height: 1.1)),
-            Text(s.t2(t), style: const TextStyle(color: Colors.white70, fontSize: 14)),
           ]),
         ),
         _LangChip(label: 'தமிழ்', selected: !s.english, onTap: () => s.setEnglish(false)),
@@ -107,10 +106,7 @@ class Coach extends StatelessWidget {
             border: Border.all(color: cs.outlineVariant, width: 2),
             borderRadius: BorderRadius.circular(18),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.t(text), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
-            Text(s.t2(text), style: TextStyle(fontSize: 13, color: cs.onSurface.withValues(alpha: 0.65))),
-          ]),
+          child: Text(s.t(text), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
         ),
       ),
     ]);

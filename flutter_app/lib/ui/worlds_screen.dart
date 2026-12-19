@@ -36,7 +36,6 @@ class WorldsScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(s.t(Str.worlds[w]!), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: worldColor(w))),
-                  Text(s.t2(Str.worlds[w]!), style: TextStyle(fontSize: 14, color: cs.onSurface.withValues(alpha: .65))),
                   const SizedBox(height: 8),
                   Row(children: [
                     for (var l = 0; l < 3; l++) ...[
