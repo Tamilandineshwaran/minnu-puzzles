@@ -35,6 +35,10 @@ class AppState extends ChangeNotifier {
     sprintBest = _prefs.getInt('sprintBest') ?? 0;
     readAloud = _prefs.getBool('readAloud') ?? true;
     _seen = (_prefs.getStringList('seenDemo') ?? const []).toSet();
+    for (final e in _prefs.getStringList('garden') ?? const <String>[]) {
+      final p = e.split(':');
+      if (p.length == 3) garden[int.parse(p[0])] = (double.parse(p[1]), double.parse(p[2]));
+    }
     lastBreak = now();
   }
 
@@ -44,6 +48,24 @@ class AppState extends ChangeNotifier {
   late bool sound;
   final Map<World, List<int>> _stars = {};
   late List<int> stickers;
+  /// Sticker id -> where it sits in the garden, as fractions of its width and height.
+  final Map<int, (double, double)> garden = {};
+
+  void placeSticker(int id, double x, double y, {bool notify = true}) {
+    garden[id] = (x.clamp(0.0, 0.95), y.clamp(0.0, 0.92));
+    _saveGarden();
+    if (notify) notifyListeners();
+  }
+
+  void removeSticker(int id) {
+    garden.remove(id);
+    _saveGarden();
+    notifyListeners();
+  }
+
+  void _saveGarden() => _prefs.setStringList('garden', [
+        for (final e in garden.entries) '${e.key}:${e.value.$1.toStringAsFixed(3)}:${e.value.$2.toStringAsFixed(3)}',
+      ]);
   late List<String> days;
   late String dailyDone;
   late int breakMins; // 0 = off
@@ -165,7 +187,8 @@ class AppState extends ChangeNotifier {
     days = [];
     dailyDone = '';
     sprintBest = 0;
-    for (final k in ['stickers', 'days', 'dailyDone', 'sprintBest']) {
+    garden.clear();
+    for (final k in ['stickers', 'days', 'dailyDone', 'sprintBest', 'garden']) {
       _prefs.remove(k);
     }
     notifyListeners();

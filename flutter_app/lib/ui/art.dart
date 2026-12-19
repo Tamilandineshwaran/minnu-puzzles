@@ -89,25 +89,69 @@ class _ShapePainter extends CustomPainter {
 }
 
 /// Minnu the firefly, the game's own original mascot.
-class MinnuView extends StatelessWidget {
+/// Minnu bobs, flutters and blinks. Still when the phone asks for less motion.
+class MinnuView extends StatefulWidget {
   const MinnuView({super.key, this.size = 64, this.oops = false});
   final double size;
   final bool oops;
 
+  /// Turned off in tests, where a never-ending animation would never settle.
+  static bool animate = true;
+
   @override
-  Widget build(BuildContext context) => Semantics(
-        label: 'Minnu the firefly',
-        child: CustomPaint(size: Size.square(size), painter: _MinnuPainter(oops)),
-      );
+  State<MinnuView> createState() => _MinnuViewState();
+}
+
+class _MinnuViewState extends State<MinnuView> with SingleTickerProviderStateMixin {
+  AnimationController? _c;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = !MinnuView.animate || MediaQuery.maybeDisableAnimationsOf(context) == true;
+    if (still) {
+      _c?.dispose();
+      _c = null;
+    } else {
+      _c ??= AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = Size.square(widget.size);
+    final c = _c;
+    return Semantics(
+      label: 'Minnu the firefly',
+      child: c == null
+          ? CustomPaint(size: size, painter: _MinnuPainter(widget.oops))
+          : AnimatedBuilder(
+              animation: c,
+              builder: (_, __) => CustomPaint(size: size, painter: _MinnuPainter(widget.oops, t: c.value)),
+            ),
+    );
+  }
 }
 
 class _MinnuPainter extends CustomPainter {
-  _MinnuPainter(this.oops);
+  _MinnuPainter(this.oops, {this.t});
   final bool oops;
+  final double? t; // 0..1 through a 4-second loop, or null when still
 
   @override
   void paint(Canvas c, Size size) {
     c.scale(size.width / 120);
+    final t = this.t;
+    final bob = t == null ? 0.0 : sin(t * 2 * pi) * 4; // a slow float up and down
+    final flap = t == null ? 1.0 : 0.75 + 0.25 * sin(t * 2 * pi * 8).abs(); // wings every half second
+    final blink = t != null && t > 0.94 && t < 0.98; // a quick blink every 4 seconds
+    c.translate(0, bob);
     Paint f(int argb) => Paint()..color = Color(argb);
     Paint st(int argb, double w) => Paint()
       ..color = Color(argb)
@@ -119,7 +163,7 @@ class _MinnuPainter extends CustomPainter {
       c.save();
       c.translate(60 + 26 * side, 48);
       c.rotate(side * 25 * pi / 180);
-      final wing = Rect.fromCenter(center: Offset.zero, width: 40, height: 26);
+      final wing = Rect.fromCenter(center: Offset.zero, width: 40, height: 26 * flap);
       c.drawOval(wing, f(0xFFD9F4FF));
       c.drawOval(wing, st(0xFF7CC6E6, 2));
       c.restore();
@@ -140,6 +184,10 @@ class _MinnuPainter extends CustomPainter {
     c.drawCircle(const Offset(36, 16), 5, f(0xFFFFD84D));
     c.drawCircle(const Offset(84, 16), 5, f(0xFFFFD84D));
     for (final x in [52.0, 68.0]) {
+      if (blink) {
+        c.drawLine(Offset(x - 5, 54), Offset(x + 5, 54), st(0xFF1D2B2A, 2.5));
+        continue;
+      }
       c.drawCircle(Offset(x, 53), 6, f(0xFFFFFFFF));
       c.drawCircle(Offset(x + 1, 54), 3.4, f(0xFF1D2B2A));
     }
@@ -159,7 +207,7 @@ class _MinnuPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MinnuPainter old) => old.oops != oops;
+  bool shouldRepaint(_MinnuPainter old) => old.oops != oops || old.t != t;
 }
 
 /// The lamp at the end of a maze.

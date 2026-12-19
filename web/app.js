@@ -58,6 +58,13 @@ const T = {
   dailySub: ['5 புதிய புதிர்கள்', '5 new puzzles'],
   sprint: ['மூளை ஓட்டம்', 'Brain Sprint'],
   demoMsg: ['கை காட்டும் இடத்தில் தொடு!', 'Watch the hand and tap where it points!'],
+  harder: ['நீ அசத்துகிறாய்! இப்போது கொஞ்சம் கடினம்!', "You're on fire! Here comes a harder one!"],
+  journey: ['மின்னுவின் பயணம்', "Minnu's journey"],
+  pickLevel: ['ஒரு நிலையைத் தேர்ந்தெடு', 'Pick a level'],
+  garden: ['தோட்டம்', 'Garden'],
+  book: ['புத்தகம்', 'Book'],
+  gardenHelp: ['ஸ்டிக்கரைத் தொட்டு தோட்டத்தில் வை. இழுத்து நகர்த்து.', 'Tap a sticker to put it in the garden. Drag to move it.'],
+  close: ['மூடு', 'Close'],
   yourTurn: ['அருமை! இப்போது நீ முயற்சி செய்!', 'Great! Now you try!'],
   skip: ['தவிர்', 'Skip'],
   hintFade: ['ஒன்றை நீக்கினேன். மீண்டும் பார்!', 'I took one away. Look again!'],
@@ -99,15 +106,15 @@ const S = {
   lang: saved.lang === 'en' ? 1 : 0, sound: saved.sound !== false, stars: saved.stars || {}, view: 'home',
   stickers: saved.stickers || [], days: saved.days || [], dailyDone: saved.dailyDone || '',
   breakMins: saved.breakMins === undefined ? 15 : saved.breakMins, sessionStart: Date.now(), lastBreak: Date.now(),
-  sprintBest: saved.sprintBest || 0,
+  sprintBest: saved.sprintBest || 0, garden: saved.garden || {},
   voice: saved.voice !== false, seen: saved.seen || {},
 };
 const hot = window.claude && window.claude.hot;
 function persist() {
-  const data = { lang: S.lang ? 'en' : 'ta', sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen };
+  const data = { lang: S.lang ? 'en' : 'ta', sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen, garden: S.garden };
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage may be blocked */ }
 }
-if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen }));
+if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen, garden: S.garden }));
 const tx = (pair) => pair[S.lang];
 const starsOf = (w, l) => (S.stars[w] && S.stars[w][l]) || 0;
 const unlocked = (w, l) => l === 0 || starsOf(w, l - 1) > 0;
@@ -145,19 +152,19 @@ function shapeName(tok) {
 function minnu(size = 120, mood = 'happy', id = '') {
   const mouth = mood === 'oops' ? '<path d="M53 66 Q60 61 67 66" stroke="#3a2a00" stroke-width="3" fill="none" stroke-linecap="round"/>'
     : '<path d="M52 63 Q60 72 68 63" stroke="#3a2a00" stroke-width="3" fill="none" stroke-linecap="round"/>';
-  return `<svg ${id ? `id="${id}"` : ''} viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="Minnu the firefly">
+  return `<svg ${id ? `id="${id}"` : ''} class="mn" viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="Minnu the firefly"><g class="bob">
   <circle class="glow" cx="60" cy="88" r="30" fill="#ffd84d" opacity=".55"/>
-  <ellipse cx="34" cy="48" rx="20" ry="13" fill="#d9f4ff" stroke="#7cc6e6" stroke-width="2" transform="rotate(-25 34 48)"/>
-  <ellipse cx="86" cy="48" rx="20" ry="13" fill="#d9f4ff" stroke="#7cc6e6" stroke-width="2" transform="rotate(25 86 48)"/>
+  <ellipse class="wing wl" cx="34" cy="48" rx="20" ry="13" fill="#d9f4ff" stroke="#7cc6e6" stroke-width="2" transform="rotate(-25 34 48)"/>
+  <ellipse class="wing wr" cx="86" cy="48" rx="20" ry="13" fill="#d9f4ff" stroke="#7cc6e6" stroke-width="2" transform="rotate(25 86 48)"/>
   <ellipse cx="60" cy="86" rx="20" ry="22" fill="#ffe680" stroke="#e2a400" stroke-width="3"/>
   <path d="M44 80 H76 M43 90 H77" stroke="#e2a400" stroke-width="3"/>
   <circle cx="60" cy="56" r="22" fill="#ff8a5c" stroke="#c94a2f" stroke-width="3"/>
   <path d="M50 36 Q44 18 36 16 M70 36 Q76 18 84 16" stroke="#3a2a00" stroke-width="3" fill="none" stroke-linecap="round"/>
   <circle cx="36" cy="16" r="5" fill="#ffd84d"/><circle cx="84" cy="16" r="5" fill="#ffd84d"/>
-  <circle cx="52" cy="53" r="6" fill="#fff"/><circle cx="68" cy="53" r="6" fill="#fff"/>
-  <circle cx="53" cy="54" r="3.4" fill="#1d2b2a"/><circle cx="69" cy="54" r="3.4" fill="#1d2b2a"/>
+  <g class="eyes"><circle cx="52" cy="53" r="6" fill="#fff"/><circle cx="68" cy="53" r="6" fill="#fff"/>
+  <circle cx="53" cy="54" r="3.4" fill="#1d2b2a"/><circle cx="69" cy="54" r="3.4" fill="#1d2b2a"/></g>
   <circle cx="45" cy="62" r="3" fill="#ff5c8a" opacity=".6"/><circle cx="75" cy="62" r="3" fill="#ff5c8a" opacity=".6"/>
-  ${mouth}</svg>`;
+  ${mouth}</g></svg>`;
 }
 const LAMP = '<svg viewBox="0 0 100 100" width="80%" height="80%" aria-label="lamp"><path d="M20 62 Q50 92 80 62 Z" fill="#c97b1e"/><path d="M50 18 Q64 38 50 52 Q36 38 50 18Z" fill="#ff9b2f"/><path d="M50 30 Q56 40 50 48 Q44 40 50 30Z" fill="#ffe680"/><rect x="40" y="56" width="20" height="6" fill="#8a4f10"/></svg>';
 function turnSVG(cells, color) {
@@ -319,16 +326,42 @@ function home() {
   $('#par').onclick = () => go('parents');
 }
 
+const XS = [22, 52, 80, 54, 24, 50, 78, 50, 22];
+function worldStars(w) { return LV.reduce((a, l) => a + starsOf(w, l), 0); }
+function currentWorld() { return L.WORLDS.find((w) => starsOf(w, 0) === 0) || L.WORLDS.find((w) => worldStars(w) < 12) || L.WORLDS[0]; }
 function worlds() {
-  app.innerHTML = `<h2 style="color:#fff;margin:4px 0 12px;font-size:24px">${esc(tx(T.pick))}</h2><div class="worlds">${L.WORLDS.map((w) => `
-    <div class="world" style="--wc:${L.WORLD_COLORS[w]}"><div class="art">${WORLD_ART[w]()}</div>
-      <h2>${esc(tx(T.worlds[w]))}</h2>
-      <div class="lv">${LV.map((l) => {
-        const st = starsOf(w, l), open = unlocked(w, l);
-        return `<button data-w="${w}" data-l="${l}" ${open ? '' : 'disabled'} aria-label="${esc(tx(T.worlds[w]) + ' ' + tx(T.levels[l]))}">
-          <b>${esc(tx(T.levels[l]))}</b>${open ? `<span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span>` : '🔒'}<br><span class="note">${T.ages[l]}</span></button>`;
-      }).join('')}</div></div>`).join('')}</div>`;
-  app.querySelectorAll('.lv button').forEach((b) => { b.onclick = () => startRound(b.dataset.w, +b.dataset.l); });
+  const GAP = 150, H = 80 + GAP * L.WORLDS.length, cur = currentWorld();
+  const pts = L.WORLDS.map((_, i) => [XS[i % XS.length], 70 + i * GAP]);
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; d += ` C${x0} ${y0 + GAP / 2} ${x1} ${y1 - GAP / 2} ${x1} ${y1}`; }
+  const deco = ['🌴', '🌺', '🛕', '🪷', '🌾', '🏡', '🥥', '🦚', '🌳'];
+  app.innerHTML = `<h2 style="color:#fff;margin:4px 0 12px;font-size:24px">${esc(tx(T.journey))}</h2>
+    <div class="map" style="height:${H}px">
+      <svg class="path" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#ffe9a8" stroke-width="14" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".55"/><path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      ${pts.map(([x, y], i) => `<span class="deco" style="left:${x > 50 ? x - 34 : x + 30}%;top:${y + 40}px" aria-hidden="true">${deco[i % deco.length]}</span>`).join('')}
+      ${L.WORLDS.map((w, i) => {
+        const [x, y] = pts[i], st = worldStars(w);
+        return `<button class="stop ${w === cur ? 'cur' : ''}" data-w="${w}" style="left:${x}%;top:${y}px;--wc:${L.WORLD_COLORS[w]}" aria-label="${esc(tx(T.worlds[w]))}, ${st} / 12">
+          <span class="ring">${WORLD_ART[w]().replace(/width:\d+px;height:\d+px/g, 'width:26px;height:26px').replace(/font-size:\d+px/g, 'font-size:20px')}</span>
+          <b>${esc(tx(T.worlds[w]))}</b><span class="st">★ ${st}/12</span>
+          ${w === cur ? `<span class="here">${minnu(54)}</span>` : ''}</button>`;
+      }).join('')}
+    </div><div id="sheet"></div>`;
+  app.querySelectorAll('.stop').forEach((b) => { b.onclick = () => levelSheet(b.dataset.w); });
+  const c = app.querySelector('.stop.cur'); if (c && c.scrollIntoView) setTimeout(() => c.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }), 60);
+}
+function levelSheet(w) {
+  $('#sheet').innerHTML = `<div class="sheet-bg" id="sbg"></div><div class="sheet" role="dialog" aria-label="${esc(tx(T.worlds[w]))}" style="--wc:${L.WORLD_COLORS[w]}">
+    <div class="art">${WORLD_ART[w]()}</div><h2 style="color:var(--wc);margin:0">${esc(tx(T.worlds[w]))}</h2><p class="note" style="margin:0 0 8px">${esc(tx(T.pickLevel))}</p>
+    <div class="lv">${LV.map((l) => {
+      const st = starsOf(w, l), open = unlocked(w, l);
+      return `<button data-w="${w}" data-l="${l}" ${open ? '' : 'disabled'} aria-label="${esc(tx(T.worlds[w]) + ' ' + tx(T.levels[l]))}">
+        <b>${esc(tx(T.levels[l]))}</b>${open ? `<span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span>` : '🔒'}<br><span class="note">${T.ages[l]}</span></button>`;
+    }).join('')}</div>
+    <button class="ghost" id="sclose" style="margin-top:12px;width:100%">${esc(tx(T.close))}</button></div>`;
+  $('#sheet').querySelectorAll('.lv button').forEach((b) => { b.onclick = () => startRound(b.dataset.w, +b.dataset.l); });
+  $('#sclose').onclick = $('#sbg').onclick = () => { $('#sheet').innerHTML = ''; };
+  const first = $('#sheet .lv button:not([disabled])'); if (first) first.focus();
 }
 
 let R = null; // current round
@@ -453,8 +486,25 @@ function right(extra, el) {
       if (Date.now() >= R.endAt) { finish(); return; }
       R.puzzles.push(L.makeSprintPuzzle(R.correct, R.r));
     }
+    adapt();
     R.i++; R.local = {}; if (R.i >= R.puzzles.length) finish(); else render();
   }, wait);
+}
+
+// Ease off after two hard puzzles in a row; step up after three perfect ones.
+function adapt() {
+  if (R.sprint || R.demo || R.world === 'daily' || R.i + 1 >= R.puzzles.length) return;
+  const w = R.local.wrongs || 0;
+  if (w >= 2) { R.bad = (R.bad || 0) + 1; R.good = 0; } else if (w === 0) { R.good = (R.good || 0) + 1; R.bad = 0; } else { R.good = 0; R.bad = 0; }
+  R.shift = R.shift || 0;
+  let change = 0;
+  if (R.bad >= 2 && R.level + R.shift > 0) { change = -1; R.bad = 0; }
+  else if (R.good >= 3 && R.level + R.shift < 3) { change = 1; R.good = 0; }
+  if (!change) return;
+  R.shift += change;
+  const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+  for (let k = R.i + 1; k < R.puzzles.length; k++) R.puzzles[k] = L.makeRound(R.world, R.level + R.shift, seed + k)[0];
+  if (change > 0) R.cheer = true;
 }
 
 function drawPuzzle() {
@@ -470,6 +520,7 @@ function drawPuzzle() {
   if ($('#speak')) $('#speak').onclick = () => say(tx(ask), true);
   if ($('#skipdemo')) $('#skipdemo').onclick = () => { S.seen[R.world] = true; persist(); startRound(R.world, R.level, true); };
   say(R.demo ? tx(T.demoMsg) + ' ' + tx(ask) : tx(ask));
+  if (R.cheer) { R.cheer = false; $('#msg').textContent = tx(T.harder); }
   ({ pattern: drawSeq, number: drawSeq, odd: drawOdd, size: drawSize, maze: drawMaze, grid: drawGrid, turn: drawTurn, count: drawCount, balance: drawBalance })[p.type](p, $('#area'));
 }
 
@@ -679,11 +730,44 @@ function result() {
   }
 }
 
+let stickerTab = 'garden';
 function stickers() {
-  app.innerHTML = `<div class="panel"><p class="prompt">${esc(tx(T.stickers))}</p><p class="prompt2">${S.stickers.length} / ${L.STICKERS.length}</p>
-    <div class="sbook">${L.STICKERS.map((st) => S.stickers.includes(st.id)
-      ? `<div class="sticker"><span>${st.e}</span><b>${esc(S.lang ? st.en : st.ta)}</b></div>`
-      : `<div class="sticker empty" aria-label="locked"><span>?</span></div>`).join('')}</div></div>`;
+  const owned = L.STICKERS.filter((st) => S.stickers.includes(st.id));
+  const tabs = `<div class="row" style="justify-content:flex-start;margin:0 0 12px">${['garden', 'book'].map((t) => `<button class="pill tab" data-t="${t}" aria-pressed="${stickerTab === t}" style="color:inherit;background:${stickerTab === t ? 'var(--glow)' : 'var(--cell)'}">${esc(tx(T[t]))}</button>`).join('')}</div>`;
+  if (stickerTab === 'book') {
+    app.innerHTML = `<div class="panel"><p class="prompt">${esc(tx(T.stickers))}</p><p class="prompt2">${S.stickers.length} / ${L.STICKERS.length}</p>${tabs}
+      <div class="sbook">${L.STICKERS.map((st) => S.stickers.includes(st.id)
+        ? `<div class="sticker"><span>${st.e}</span><b>${esc(S.lang ? st.en : st.ta)}</b></div>`
+        : `<div class="sticker empty" aria-label="locked"><span>?</span></div>`).join('')}</div></div>`;
+  } else {
+    app.innerHTML = `<div class="panel"><p class="prompt">${esc(tx(T.stickers))}</p>${tabs}
+      <div class="garden" id="garden" aria-label="${esc(tx(T.garden))}"><span class="sun" aria-hidden="true"></span><span class="hill h1"></span><span class="hill h2"></span>
+        ${owned.filter((st) => S.garden[st.id]).map((st) => `<span class="gs" data-id="${st.id}" style="left:${S.garden[st.id][0] * 100}%;top:${S.garden[st.id][1] * 100}%" role="img" aria-label="${esc(S.lang ? st.en : st.ta)}">${st.e}</span>`).join('')}</div>
+      <p class="note">${esc(tx(T.gardenHelp))}</p>
+      <div class="tray">${owned.map((st) => `<button class="tr ${S.garden[st.id] ? 'used' : ''}" data-id="${st.id}" aria-label="${esc(S.lang ? st.en : st.ta)}">${st.e}</button>`).join('') || `<span class="note">${esc(tx(T.newSticker))} ?</span>`}</div></div>`;
+    app.querySelectorAll('.tr').forEach((b) => {
+      b.onclick = () => {
+        const id = +b.dataset.id;
+        if (S.garden[id]) delete S.garden[id];
+        else S.garden[id] = [0.1 + Math.random() * 0.75, 0.45 + Math.random() * 0.4];
+        persist(); SFX.step(); render();
+      };
+    });
+    const g = $('#garden');
+    app.querySelectorAll('.gs').forEach((el) => {
+      el.onpointerdown = (e) => {
+        e.preventDefault(); el.setPointerCapture && el.setPointerCapture(e.pointerId); el.classList.add('drag');
+        const move = (ev) => {
+          const r = g.getBoundingClientRect();
+          const x = Math.min(0.95, Math.max(0, (ev.clientX - r.left) / r.width)), y = Math.min(0.92, Math.max(0, (ev.clientY - r.top) / r.height));
+          el.style.left = x * 100 + '%'; el.style.top = y * 100 + '%'; S.garden[+el.dataset.id] = [x, y];
+        };
+        const up = () => { el.classList.remove('drag'); persist(); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
+        el.addEventListener('pointermove', move); el.addEventListener('pointerup', up);
+      };
+    });
+  }
+  app.querySelectorAll('.tab').forEach((b) => { b.onclick = () => { stickerTab = b.dataset.t; render(); }; });
 }
 
 let gate = null;
@@ -712,7 +796,7 @@ function parents() {
   $('#voicebtn').onclick = () => { S.voice = !S.voice; persist(); render(); };
   $('#demosbtn').onclick = () => { S.seen = {}; persist(); $('#demosbtn').textContent = '✓ ' + tx(T.replayDemos); };
   app.querySelectorAll('.brk').forEach((b) => { b.onclick = () => { S.breakMins = +b.dataset.m; persist(); render(); }; });
-  $('#rst').onclick = () => { S.stars = {}; S.stickers = []; S.days = []; S.dailyDone = ''; S.sprintBest = 0; persist(); render(); $('#rsm').textContent = tx(T.resetDone); };
+  $('#rst').onclick = () => { S.stars = {}; S.stickers = []; S.days = []; S.dailyDone = ''; S.sprintBest = 0; S.garden = {}; persist(); render(); $('#rsm').textContent = tx(T.resetDone); };
 }
 
 $('#lang-ta').onclick = () => setLang(0);
@@ -721,7 +805,7 @@ $('#back').onclick = () => { window.onkeydown = null; if ((S.view === 'play' || 
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (S.view === 'play') { const b = $('#speak'); if (b) b.disabled = !voiceFor(S.lang ? 'en' : 'ta'); } };
 window.__minnuRound = () => R; // used by the smoke test
 const boot = (d) => {
-  if (d && d.stars) { S.stars = d.stars; S.lang = d.lang || 0; S.sound = d.sound !== false; S.stickers = d.stickers || S.stickers; S.days = d.days || S.days; S.dailyDone = d.dailyDone || S.dailyDone; if (d.breakMins !== undefined) S.breakMins = d.breakMins; if (d.sprintBest) S.sprintBest = d.sprintBest; if (d.seen) S.seen = d.seen; if (d.voice === false) S.voice = false; }
+  if (d && d.stars) { S.stars = d.stars; S.lang = d.lang || 0; S.sound = d.sound !== false; S.stickers = d.stickers || S.stickers; S.days = d.days || S.days; S.dailyDone = d.dailyDone || S.dailyDone; if (d.breakMins !== undefined) S.breakMins = d.breakMins; if (d.sprintBest) S.sprintBest = d.sprintBest; if (d.seen) S.seen = d.seen; if (d.garden) S.garden = d.garden; if (d.voice === false) S.voice = false; }
   setLang(S.lang);
 };
 if (hot) hot.ready(boot); else boot({});

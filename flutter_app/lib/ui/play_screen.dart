@@ -19,10 +19,13 @@ import 'theme.dart';
 /// Plays one round (3 or 5 puzzles) of one world at one level.
 /// world == null plays today's mix of five worlds.
 class PlayScreen extends StatefulWidget {
-  const PlayScreen({super.key, required this.world, required this.level, this.seed});
+  const PlayScreen({super.key, required this.world, required this.level, this.seed, this.adaptive});
   final World? world;
   final int level;
   final int? seed; // fixed in tests; random in the app
+  /// Ease off or step up inside a round. On by default in the app; off for
+  /// fixed-seed tests that solve a precomputed round, unless they ask for it.
+  final bool? adaptive;
 
   @override
   State<PlayScreen> createState() => _PlayScreenState();
@@ -39,6 +42,10 @@ class _PlayScreenState extends State<PlayScreen> {
   int wrongs = 0, bumps = 0;
   bool guide = false;
   final Set<int> faded = {};
+  // adaptive difficulty: credit stays at [level], puzzles may move by [shift]
+  int shift = 0, _good = 0, _bad = 0;
+  bool _cheer = false;
+  bool get _adaptive => widget.adaptive ?? widget.seed == null;
   Timer? _timer;
   final _rand = Random();
   final _confetti = GlobalKey<ConfettiLayerState>();
@@ -148,6 +155,37 @@ class _PlayScreenState extends State<PlayScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _readQuestion());
   }
 
+  /// Two hard puzzles in a row: the rest get a level easier.
+  /// Three perfect ones: the rest get a level harder. Stars still count for the chosen level.
+  void _adapt() {
+    if (!_adaptive || demo || widget.world == null || index + 1 >= puzzles.length) return;
+    if (wrongs >= 2) {
+      _bad++;
+      _good = 0;
+    } else if (wrongs == 0) {
+      _good++;
+      _bad = 0;
+    } else {
+      _good = 0;
+      _bad = 0;
+    }
+    var change = 0;
+    if (_bad >= 2 && level + shift > 0) {
+      change = -1;
+      _bad = 0;
+    } else if (_good >= 3 && level + shift < kLevels - 1) {
+      change = 1;
+      _good = 0;
+    }
+    if (change == 0) return;
+    shift += change;
+    final fresh = makeRound(widget.world!, level + shift, _seed);
+    puzzles = [
+      for (var k = 0; k < puzzles.length; k++) k <= index ? puzzles[k] : fresh[k % fresh.length],
+    ];
+    if (change > 0) _cheer = true;
+  }
+
   void _right([Bi? extra]) {
     final s = AppScope.of(context);
     if (demo) {
@@ -190,10 +228,13 @@ class _PlayScreenState extends State<PlayScreen> {
           builder: (_) => ResultScreen(world: widget.world, level: level, reward: reward),
         ));
       } else {
+        _adapt();
         setState(() {
           index++;
           _resetHints();
-          coach = _counter();
+          coach = _cheer ? Str.harder : _counter();
+          if (_cheer) _say(Str.harder);
+          _cheer = false;
           oops = false;
         });
         WidgetsBinding.instance.addPostFrameCallback((_) => _readQuestion());

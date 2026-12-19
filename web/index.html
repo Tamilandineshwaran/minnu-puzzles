@@ -120,6 +120,33 @@ body{background-color:var(--sea);background-image:radial-gradient(circle at 12% 
 @keyframes tap{50%{transform:translate(-6px,-10px) scale(.9)}}
 .opt.faded{opacity:.2;transform:scale(.85);cursor:default}
 @media (prefers-reduced-motion:reduce){.hand{animation:none}}
+.map{position:relative;margin:0 auto;max-width:560px}
+.map .path{position:absolute;inset:0;width:100%;height:100%}
+.deco{position:absolute;font-size:30px;transform:translate(-50%,-50%);opacity:.85}
+.stop{position:absolute;transform:translate(-50%,-38px);display:grid;justify-items:center;gap:2px;background:none;min-height:0;padding:0;width:120px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.stop .ring svg{max-width:100%;max-height:100%}
+.stop .ring{width:76px;height:76px;border-radius:50%;background:var(--card);border:6px solid var(--wc);display:flex;align-items:center;justify-content:center;gap:1px;box-shadow:0 6px 0 rgba(0,0,0,.2);overflow:hidden;padding:4px}
+.stop b{font-size:16px;line-height:1.1}.stop .st{color:#ffe07a;font-weight:700;font-size:14px}
+.stop.cur .ring{box-shadow:0 0 0 6px var(--glow),0 0 24px var(--glow)}
+.stop .here{position:absolute;top:-46px;right:-8px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
+.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);background:var(--card);border-radius:28px 28px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));z-index:41;border-top:12px solid var(--wc)}
+.garden{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:linear-gradient(#8fd3ff 0 55%,#6cc070 55% 100%);touch-action:none;margin-bottom:8px}
+.garden .sun{position:absolute;right:8%;top:8%;width:16%;aspect-ratio:1;border-radius:50%;background:#ffd84d;box-shadow:0 0 30px #ffd84d}
+.garden .hill{position:absolute;bottom:40%;width:70%;aspect-ratio:2/1;border-radius:50% 50% 0 0;background:#7fcf7a}
+.garden .h1{left:-15%}.garden .h2{right:-20%;background:#5fb85f;width:80%}
+.gs{position:absolute;font-size:clamp(28px,8vw,44px);transform:translate(-50%,-50%);cursor:grab;user-select:none;touch-action:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.gs.drag{cursor:grabbing;transform:translate(-50%,-50%) scale(1.25)}
+.tray{display:flex;flex-wrap:wrap;gap:8px}
+.tr{font-size:30px;width:56px;height:56px;padding:0;background:var(--cell);border:3px solid var(--glow);border-radius:16px}
+.tr.used{opacity:.45;border-style:dashed}
+.mn .bob{animation:bob 3s ease-in-out infinite}
+.mn .wing{transform-box:fill-box;transform-origin:center;animation:flap .5s ease-in-out infinite alternate}
+.mn .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes flap{to{opacity:.6}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.mn .bob,.mn .wing,.mn .eyes{animation:none}}
 .hide{display:none!important}
 @media (max-width:520px){.hero{grid-template-columns:1fr;text-align:center}.hero svg{max-height:210px}}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}#hero-minnu .glow{animation:none}}

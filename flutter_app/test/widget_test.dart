@@ -14,6 +14,8 @@ import 'package:minnu_puzzles/ui/sfx.dart';
 import 'package:minnu_puzzles/ui/sprint_screen.dart';
 import 'package:minnu_puzzles/ui/sticker_screen.dart';
 import 'package:minnu_puzzles/ui/voice.dart';
+import 'package:minnu_puzzles/ui/art.dart';
+import 'package:minnu_puzzles/ui/worlds_screen.dart';
 import 'package:minnu_puzzles/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,6 +24,7 @@ DateTime fakeNow = DateTime(2026, 12, 19, 17, 30);
 Future<AppState> freshState() async {
   Sfx.enabled = false; // no audio plugin in tests
   Voice.enabled = false;
+  MinnuView.animate = false; // a looping animation never settles
   fakeNow = DateTime(2026, 12, 19, 17, 30);
   SharedPreferences.setMockInitialValues({});
   final s = AppState(await SharedPreferences.getInstance(), clock: () => fakeNow);
@@ -76,6 +79,65 @@ Widget host(AppState s, Widget child) =>
     AppScope(state: s, child: MaterialApp(theme: buildTheme(Brightness.light), home: child));
 
 void main() {
+  testWidgets('journey map marks the next world and opens its levels', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    s.finishRound(World.pattern, 0, 0);
+    await tester.pumpWidget(host(s, const WorldsScreen()));
+    await tester.pumpAndSettle();
+    expect(currentWorld(s), World.number);
+    expect(find.descendant(of: find.byKey(const Key('stop-number')), matching: find.byType(MinnuView)), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('stop-pattern')));
+    await tester.tap(find.byKey(const Key('stop-pattern')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<OutlinedButton>(find.byKey(const Key('level-pattern-1'))).onPressed, isNotNull);
+    expect(tester.widget<OutlinedButton>(find.byKey(const Key('level-pattern-2'))).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('sheet-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('level-pattern-1')), findsNothing);
+  });
+
+  testWidgets('sticker garden: tap to place, drag to move, saved', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    s.finishRound(World.grid, 0, 0);
+    final id = s.stickers.first;
+    await tester.pumpWidget(host(s, const StickerScreen()));
+    expect(find.byKey(Key('placed-$id')), findsNothing);
+    await tester.tap(find.byKey(Key('tray-$id')));
+    await tester.pump();
+    expect(find.byKey(Key('placed-$id')), findsOneWidget);
+    final before = s.garden[id]!;
+    await tester.drag(find.byKey(Key('placed-$id')), const Offset(-40, -30));
+    await tester.pump();
+    expect(s.garden[id]!.$1, lessThan(before.$1));
+    // a fresh state from the same storage remembers the spot
+    final again = AppState(await SharedPreferences.getInstance(), clock: () => fakeNow);
+    expect(again.garden[id]!.$1, closeTo(s.garden[id]!.$1, 0.001));
+    await tester.tap(find.byKey(Key('tray-$id')));
+    await tester.pump();
+    expect(s.garden.containsKey(id), isFalse);
+  });
+
+  testWidgets('adaptive: three perfect puzzles make the rest harder, stars stay at the chosen level', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    const seed = 777;
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.odd, level: 0, seed: seed, adaptive: true)));
+    final state = tester.state(find.byType(PlayScreen)) as dynamic;
+    for (var k = 0; k < 5; k++) {
+      final p = (state.puzzles as List<Puzzle>)[state.index as int];
+      if (k == 3) {
+        expect(state.shift, 1);
+        expect(find.text(Str.harder.$1), findsOneWidget);
+      }
+      await solve(tester, p);
+    }
+    expect(find.byKey(const Key('result-stars')), findsOneWidget);
+    expect(s.stars(World.odd, 0), 3);
+    expect(s.stars(World.odd, 1), 0);
+  });
+
   testWidgets('home shows Tamil first and switches to English', (tester) async {
     bigScreen(tester);
     final s = await freshState();
@@ -93,6 +155,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Patterns'), findsOneWidget);
     expect(find.text('வடிவ வரிசை'), findsNothing);
+    await tester.tap(find.byKey(const Key('stop-pattern')));
+    await tester.pumpAndSettle();
     // medium is locked until easy has a star
     final medium = tester.widget<OutlinedButton>(find.byKey(const Key('level-pattern-1')));
     expect(medium.onPressed, isNull);
@@ -171,7 +235,7 @@ void main() {
     final s = await freshState();
     s.finishRound(World.grid, 0, 0);
     s.finishRound(World.grid, 0, 0);
-    await tester.pumpWidget(host(s, const StickerScreen()));
+    await tester.pumpWidget(host(s, const StickerScreen(startInBook: true)));
     expect(find.text(kStickers[0].ta), findsOneWidget);
     expect(find.text(kStickers[1].ta), findsOneWidget);
     expect(find.text('?'), findsNWidgets(kStickers.length - 2));

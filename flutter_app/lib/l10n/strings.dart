@@ -50,6 +50,13 @@ class Str {
   static const moreTo = ('இன்னும்', 'more to');
   static const home = ('முகப்பு', 'Home');
   static const sprint = ('மூளை ஓட்டம்', 'Brain Sprint');
+  static const harder = ('நீ அசத்துகிறாய்! இப்போது கொஞ்சம் கடினம்!', "You're on fire! Here comes a harder one!");
+  static const journey = ('மின்னுவின் பயணம்', "Minnu's journey");
+  static const pickLevel = ('ஒரு நிலையைத் தேர்ந்தெடு', 'Pick a level');
+  static const garden = ('தோட்டம்', 'Garden');
+  static const book = ('புத்தகம்', 'Book');
+  static const gardenHelp = ('ஸ்டிக்கரைத் தொட்டு தோட்டத்தில் வை. இழுத்து நகர்த்து.', 'Tap a sticker to put it in the garden. Drag to move it.');
+  static const close = ('மூடு', 'Close');
   static const demoMsg = ('கை காட்டும் இடத்தில் தொடு!', 'Watch the hand and tap where it points!');
   static const yourTurn = ('அருமை! இப்போது நீ முயற்சி செய்!', 'Great! Now you try!');
   static const skip = ('தவிர்', 'Skip');
