@@ -10,12 +10,13 @@ const T = {
   tagline: ['வடிவம், எண், வழி, கட்டம்: மின்னுவுடன் யோசித்து விளையாடு!', 'Shapes, numbers, mazes and grids: think and play with Minnu!'],
   play: ['விளையாடு', 'Play'],
   pick: ['ஒரு விளையாட்டைத் தேர்ந்தெடு', 'Pick a game'],
-  levels: [['எளிது', 'Easy'], ['நடுத்தரம்', 'Medium'], ['கடினம்', 'Hard']],
-  ages: ['5-6', '6-7', '8-9'],
+  levels: [['எளிது', 'Easy'], ['நடுத்தரம்', 'Medium'], ['கடினம்', 'Hard'], ['மாஸ்டர்', 'Master']],
+  ages: ['5-6', '6-7', '8-9', '10+'],
   locked: ['பூட்டு', 'Locked'],
   worlds: {
     pattern: ['வடிவ வரிசை', 'Patterns'], number: ['எண் வரிசை', 'Numbers'], odd: ['பொருந்தாதது', 'Odd one out'],
     size: ['சிறிது பெரிது', 'Small to big'], maze: ['வழி தேடு', 'Mazes'], grid: ['வடிவக் கட்டம்', 'Shape grid'],
+    turn: ['சுழல் படம்', 'Turn it'], count: ['எண்ணு', 'Count'], balance: ['தராசு', 'Balance'],
     daily: ['இன்றைய கலவை', "Today's mix"],
   },
   ask: {
@@ -28,6 +29,13 @@ const T = {
     maze: ['மின்னுவை விளக்கிடம் கொண்டு செல்', 'Take Minnu to the lamp'],
     grid: ['ஒவ்வொரு வரிசையிலும் நெடுவரிசையிலும் ஒவ்வொரு வடிவமும் ஒருமுறை', 'Every row and column has each shape once'],
     gridBox: ['சிறிய பெட்டிகளிலும் ஒருமுறை மட்டுமே', 'Each small box too'],
+    turnSame: ['இதே படம் எது?', 'Find the same picture'],
+    turnTurned: ['சுழற்றினால் இதே படம் எது?', 'Which is the same picture, turned?'],
+    countOne: ['இவை எத்தனை உள்ளன?', 'How many of these are there?'],
+    countDiff: ['முதலாவது இரண்டாவதை விட எத்தனை அதிகம்?', 'How many more of the first than the second?'],
+    heavier: ['எது கனமானது?', 'Which one is heavier?'],
+    heaviest: ['தராசுகளைப் பார். எது மிகக் கனமானது?', 'Look at the scales. Which is the heaviest?'],
+    lightest: ['தராசுகளைப் பார். எது மிக இலேசானது?', 'Look at the scales. Which is the lightest?'],
   },
   good: [['சூப்பர்!', 'Great!'], ['நன்று!', 'Well done!'], ['சரியாகக் கண்டுபிடித்தாய்!', 'You got it!']],
   again: ['மீண்டும் முயற்சி செய்!', 'Try again!'],
@@ -48,6 +56,13 @@ const T = {
   speak: ['கேள்', 'Listen'],
   daily: ['இன்றைய புதிர் கலவை', "Today's puzzle mix"],
   dailySub: ['5 புதிய புதிர்கள்', '5 new puzzles'],
+  sprint: ['மூளை ஓட்டம்', 'Brain Sprint'],
+  sprintSub: ['60 விநாடிகள்', '60 seconds'],
+  best: ['சிறந்தது', 'Best'],
+  score: ['புள்ளிகள்', 'Score'],
+  newBest: ['புதிய சாதனை!', 'New best score!'],
+  timeUp: ['நேரம் முடிந்தது!', "Time's up!"],
+  solved: ['தீர்த்தவை', 'Solved'],
   dailyDone: ['இன்று முடிந்தது', 'Done today'],
   stickers: ['ஸ்டிக்கர் புத்தகம்', 'Sticker book'],
   newSticker: ['புதிய ஸ்டிக்கர்!', 'New sticker!'],
@@ -76,17 +91,20 @@ const S = {
   lang: saved.lang === 'en' ? 1 : 0, sound: saved.sound !== false, stars: saved.stars || {}, view: 'home',
   stickers: saved.stickers || [], days: saved.days || [], dailyDone: saved.dailyDone || '',
   breakMins: saved.breakMins === undefined ? 15 : saved.breakMins, sessionStart: Date.now(), lastBreak: Date.now(),
+  sprintBest: saved.sprintBest || 0,
 };
 const hot = window.claude && window.claude.hot;
 function persist() {
-  const data = { lang: S.lang ? 'en' : 'ta', sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins };
+  const data = { lang: S.lang ? 'en' : 'ta', sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest };
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage may be blocked */ }
 }
-if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins }));
+if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest }));
 const tx = (pair) => pair[S.lang];
 const starsOf = (w, l) => (S.stars[w] && S.stars[w][l]) || 0;
 const unlocked = (w, l) => l === 0 || starsOf(w, l - 1) > 0;
-const totalStars = () => L.WORLDS.reduce((a, w) => a + [0, 1, 2].reduce((b, l) => b + starsOf(w, l), 0), 0);
+const LV = [0, 1, 2, 3];
+const totalStars = () => L.WORLDS.reduce((a, w) => a + LV.reduce((b, l) => b + starsOf(w, l), 0), 0);
+const nm = (o) => (S.lang ? o.en : o.ta); // names kept as {en, ta}
 const today = () => L.dayKey(new Date());
 const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -133,12 +151,30 @@ function minnu(size = 120, mood = 'happy', id = '') {
   ${mouth}</svg>`;
 }
 const LAMP = '<svg viewBox="0 0 100 100" width="80%" height="80%" aria-label="lamp"><path d="M20 62 Q50 92 80 62 Z" fill="#c97b1e"/><path d="M50 18 Q64 38 50 52 Q36 38 50 18Z" fill="#ff9b2f"/><path d="M50 30 Q56 40 50 48 Q44 40 50 30Z" fill="#ffe680"/><rect x="40" y="56" width="20" height="6" fill="#8a4f10"/></svg>';
+function turnSVG(cells, color) {
+  const c = COLOR[color];
+  return `<svg viewBox="0 0 90 90" width="100%" height="100%" aria-hidden="true"><rect x="1" y="1" width="88" height="88" rx="10" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/>${
+    [...Array(9).keys()].map((i) => `<circle cx="${15 + (i % 3) * 30}" cy="${15 + Math.floor(i / 3) * 30}" r="${cells.includes(i) ? 11 : 4}" fill="${cells.includes(i) ? c : 'currentColor'}" fill-opacity="${cells.includes(i) ? 1 : 0.2}"/>`).join('')}</svg>`;
+}
+function scaleSVG(left, right, leftHeavy) {
+  const dy = 16, ly = 40 + (leftHeavy ? dy : -dy), ry = 40 + (leftHeavy ? -dy : dy);
+  const tok = (t, x, y) => shapeSVG(t, 0.9).replace('<svg viewBox="0 0 100 100" width="100%" height="100%"', `<svg x="${x - 20}" y="${y - 40}" width="40" height="40" viewBox="0 0 100 100"`);
+  return `<svg viewBox="0 0 200 130" width="100%" height="100%" aria-hidden="true">
+    <polygon points="100,44 86,122 114,122" fill="#8a5a2b"/><rect x="70" y="118" width="60" height="8" rx="4" fill="#6b4220"/>
+    <line x1="20" y1="${ly}" x2="180" y2="${ry}" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/><circle cx="100" cy="40" r="7" fill="#ffd84d" stroke="#8a5a2b" stroke-width="3"/>
+    <line x1="20" y1="${ly}" x2="20" y2="${ly + 34}" stroke="#8a5a2b" stroke-width="2"/><line x1="180" y1="${ry}" x2="180" y2="${ry + 34}" stroke="#8a5a2b" stroke-width="2"/>
+    <path d="M-4 ${ly + 34} h48 q-24 14 -48 0z" fill="#c98b4b"/><path d="M156 ${ry + 34} h48 q-24 14 -48 0z" fill="#c98b4b"/>
+    ${tok(left, 20, ly + 34)}${tok(right, 180, ry + 34)}</svg>`;
+}
 const WORLD_ART = {
   pattern: () => ['circle', 'triangle', 'circle', 'triangle'].map((s, i) => `<span style="width:38px;height:38px">${shapeSVG({ shape: s, color: i % 2 ? 'blue' : 'red' })}</span>`).join(''),
   number: () => ['2', '4', '6', '?'].map((n) => `<span class="slot" style="width:38px;height:38px;font-size:18px">${n}</span>`).join(''),
   odd: () => ['🍎', '🍌', '🥕', '🍇'].map((e) => `<span style="font-size:32px">${e}</span>`).join(''),
   size: () => [0.4, 0.6, 0.8, 1].map((k) => `<span style="width:42px;height:42px">${shapeSVG({ shape: 'star', color: 'yellow' }, k)}</span>`).join(''),
   maze: () => `<span style="width:52px;height:52px">${LAMP}</span><span style="width:52px;height:52px">${minnu(52)}</span>`,
+  turn: () => [[0, 1, 4], [2, 5, 4], [8, 7, 4]].map((c) => `<span style="width:44px;height:44px">${turnSVG(c, 'blue')}</span>`).join(''),
+  count: () => ['🍎', '🍎', '🍎', '3'].map((e) => e === '3' ? '<span class="slot" style="width:38px;height:38px;font-size:18px">3</span>' : `<span style="font-size:30px">${e}</span>`).join(''),
+  balance: () => `<span style="width:96px;height:58px">${scaleSVG({ shape: 'square', color: 'red' }, { shape: 'circle', color: 'green' }, true)}</span>`,
   grid: () => ['heart', 'square', 'diamond'].map((s, i) => `<span style="width:36px;height:36px">${shapeSVG({ shape: s, color: ['purple', 'green', 'orange'][i] })}</span>`).join(''),
 };
 
@@ -231,7 +267,7 @@ function render() {
   document.body.style.background = playing ? L.WORLD_COLORS[R.world] : '';
   ({ home, worlds, play: drawPuzzle, result, parents, stickers }[S.view])();
 }
-function go(view) { S.view = view; if ('speechSynthesis' in window) speechSynthesis.cancel(); render(); window.scrollTo(0, 0); }
+function go(view) { if (view !== 'play' && R && R.timer) { clearInterval(R.timer); R.timer = null; } S.view = view; if ('speechSynthesis' in window) speechSynthesis.cancel(); render(); window.scrollTo(0, 0); }
 
 function lampsHTML() {
   const lamps = L.weekLamps(S.days, new Date());
@@ -239,12 +275,12 @@ function lampsHTML() {
 }
 function rankHTML() {
   const tot = totalStars(), rk = L.rankFor(tot);
-  const lo = rk.rank.min, hi = rk.next ? rk.next.min : 54;
+  const lo = rk.rank.min, hi = rk.next ? rk.next.min : L.MAX_STARS;
   const pct = rk.next ? Math.round(((tot - lo) / (hi - lo)) * 100) : 100;
   return `<div class="rank"><div class="jar">${minnu(64)}</div><div style="flex:1">
-    <b>${esc(tx(rk.rank))}</b>
+    <b>${esc(nm(rk.rank))}</b>
     <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
-    <span class="note">★ ${tot} ${esc(tx(T.starsWord))}${rk.next ? ` · ${rk.toNext} ${esc(tx(T.more))} ${esc(tx(rk.next))}` : ''}</span></div></div>`;
+    <span class="note">★ ${tot} ${esc(tx(T.starsWord))}${rk.next ? ` · ${rk.toNext} ${esc(tx(T.more))} ${esc(nm(rk.next))}` : ''}</span></div></div>`;
 }
 
 function home() {
@@ -259,6 +295,7 @@ function home() {
       </div></div></section>
     <div class="cards">
       <button class="tile daily" id="daily"><span class="te">🎁</span><b>${esc(tx(T.daily))}</b><span>${dailyDone ? '✓ ' + esc(tx(T.dailyDone)) : esc(tx(T.dailySub))}</span></button>
+      <button class="tile sprint" id="sprint"><span class="te">⚡</span><b>${esc(tx(T.sprint))}</b><span>${esc(tx(T.sprintSub))} · ${esc(tx(T.best))} ${S.sprintBest}</span></button>
       <button class="tile book" id="book"><span class="te">📒</span><b>${esc(tx(T.stickers))}</b><span>${S.stickers.length} / ${L.STICKERS.length}</span></button>
     </div>
     <div class="panel">${rankHTML()}
@@ -267,6 +304,7 @@ function home() {
   $('#play').onclick = () => go('worlds');
   $('#daily').onclick = () => startDaily();
   $('#book').onclick = () => go('stickers');
+  $('#sprint').onclick = () => startSprint();
   $('#snd').onclick = () => { S.sound = !S.sound; persist(); render(); };
   $('#par').onclick = () => go('parents');
 }
@@ -275,7 +313,7 @@ function worlds() {
   app.innerHTML = `<h2 style="color:#fff;margin:4px 0 12px;font-size:24px">${esc(tx(T.pick))}</h2><div class="worlds">${L.WORLDS.map((w) => `
     <div class="world" style="--wc:${L.WORLD_COLORS[w]}"><div class="art">${WORLD_ART[w]()}</div>
       <h2>${esc(tx(T.worlds[w]))}</h2>
-      <div class="lv">${[0, 1, 2].map((l) => {
+      <div class="lv">${LV.map((l) => {
         const st = starsOf(w, l), open = unlocked(w, l);
         return `<button data-w="${w}" data-l="${l}" ${open ? '' : 'disabled'} aria-label="${esc(tx(T.worlds[w]) + ' ' + tx(T.levels[l]))}">
           <b>${esc(tx(T.levels[l]))}</b>${open ? `<span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span>` : '🔒'}<br><span class="note">${T.ages[l]}</span></button>`;
@@ -289,6 +327,18 @@ function startRound(world, level) {
   R = { world, level, puzzles: L.makeRound(world, level, seed), i: 0, mistakes: 0, combo: 0, local: {} };
   go('play');
 }
+function startSprint() {
+  const r = L.rng((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+  R = { world: 'sprint', sprint: true, level: 0, r, puzzles: [L.makeSprintPuzzle(0, r)], i: 0, mistakes: 0, combo: 0, score: 0, correct: 0, local: {}, endAt: Date.now() + L.SPRINT_SECONDS * 1000 };
+  R.timer = setInterval(() => {
+    if (!R || !R.sprint) return;
+    const left = Math.max(0, R.endAt - Date.now());
+    const bar = $('#tbar'); if (bar) bar.style.width = (left / (L.SPRINT_SECONDS * 10)) + '%';
+    const tl = $('#tleft'); if (tl) tl.textContent = Math.ceil(left / 1000) + 's';
+    if (left <= 0 && S.view === 'play') { clearInterval(R.timer); R.timer = null; finish(); }
+  }, 200);
+  go('play');
+}
 function startDaily() {
   R = { world: 'daily', level: L.dailyLevel(totalStars()), puzzles: L.makeDaily(today(), L.dailyLevel(totalStars())), i: 0, mistakes: 0, combo: 0, local: {} };
   go('play');
@@ -296,6 +346,13 @@ function startDaily() {
 
 function header(ask) {
   const n = R.puzzles.length;
+  if (R.sprint) {
+    const left = Math.max(0, R.endAt - Date.now());
+    return `<div class="bar"><div class="tbar"><i id="tbar" style="width:${left / (L.SPRINT_SECONDS * 10)}%"></i></div><b id="tleft" style="color:#fff;min-width:40px">${Math.ceil(left / 1000)}s</b>
+      <span class="combo" id="sc">⚡ ${R.score}</span><span class="combo ${R.combo >= 2 ? '' : 'hide'}" id="combo">✨ x${R.combo}</span></div>
+      <div class="panel"><p class="prompt">${esc(tx(ask))}</p><div style="height:12px"></div><div id="area"></div>
+      <div class="coach"><span id="mn">${minnu(56)}</span><div class="bubble" id="msg">${esc(tx(T.solved))}: ${R.correct}</div></div></div>`;
+  }
   return `<div class="bar"><div class="dots">${R.puzzles.map((_, i) => `<i class="${i < R.i ? 'on' : ''}"></i>`).join('')}</div>
     <span class="combo ${R.combo >= 2 ? '' : 'hide'}" id="combo">✨ x${R.combo}</span>
     <button class="pill" id="speak" ${voiceFor(S.lang ? 'en' : 'ta') ? '' : 'disabled title="No voice on this device"'}>${esc(tx(T.speak))}</button></div>
@@ -314,13 +371,26 @@ function wrong(el, pair = T.again) {
 }
 function right(extra, el) {
   R.combo++;
+  if (R.sprint) {
+    R.correct++; R.score += L.sprintPoints(R.combo);
+    const sc = $('#sc'); if (sc) { sc.textContent = '⚡ ' + R.score; sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); }
+  }
   let msg = extra || T.good[Math.floor(Math.random() * T.good.length)];
   if (!extra && R.combo === 3) msg = T.combo3;
   if (!extra && R.combo === 5) msg = T.combo5;
   if (R.combo === 3 || R.combo === 5) { SFX.combo(); confetti(60); } else { SFX.good(); burstAt(el); }
   const c = $('#combo'); if (c) { c.textContent = '✨ x' + R.combo; c.classList.toggle('hide', R.combo < 2); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
   coach(msg, 'happy');
-  setTimeout(() => { R.i++; R.local = {}; if (R.i >= R.puzzles.length) finish(); else render(); }, extra ? 2200 : 1000);
+  const wait = R.sprint ? (extra ? 900 : 450) : (extra ? 2200 : 1000);
+  const round = R;
+  setTimeout(() => {
+    if (R !== round || S.view !== 'play') return;
+    if (R.sprint) {
+      if (Date.now() >= R.endAt) { finish(); return; }
+      R.puzzles.push(L.makeSprintPuzzle(R.correct, R.r));
+    }
+    R.i++; R.local = {}; if (R.i >= R.puzzles.length) finish(); else render();
+  }, wait);
 }
 
 function drawPuzzle() {
@@ -329,9 +399,12 @@ function drawPuzzle() {
   if (p.type === 'pattern' && p.blank !== p.seq.length - 1) ask = T.ask.patternGap;
   if (p.type === 'size') ask = p.ascending ? T.ask.sizeUp : T.ask.sizeDown;
   if (p.type === 'grid' && p.boxes) ask = [T.ask.grid[0] + '. ' + T.ask.gridBox[0], T.ask.grid[1] + '. ' + T.ask.gridBox[1]];
+  if (p.type === 'turn') ask = p.turned ? T.ask.turnTurned : T.ask.turnSame;
+  if (p.type === 'count') ask = p.mode === 'diff' ? T.ask.countDiff : T.ask.countOne;
+  if (p.type === 'balance') ask = T.ask[p.ask];
   app.innerHTML = header(ask);
-  $('#speak').onclick = () => say(tx(ask));
-  ({ pattern: drawSeq, number: drawSeq, odd: drawOdd, size: drawSize, maze: drawMaze, grid: drawGrid })[p.type](p, $('#area'));
+  if ($('#speak')) $('#speak').onclick = () => say(tx(ask));
+  ({ pattern: drawSeq, number: drawSeq, odd: drawOdd, size: drawSize, maze: drawMaze, grid: drawGrid, turn: drawTurn, count: drawCount, balance: drawBalance })[p.type](p, $('#area'));
 }
 
 function drawSeq(p, area) {
@@ -453,9 +526,43 @@ function drawGrid(p, area) {
   if (R.local.sel === undefined) { const e = b.indexOf(null); if (e >= 0) { R.local.sel = e; drawGrid(p, area); } }
 }
 
+function pickOne(area, answer, onGood) {
+  area.querySelectorAll('.opt').forEach((b) => {
+    b.onclick = () => {
+      if (R.local.done) return;
+      if (+b.dataset.i === answer) { R.local.done = true; b.classList.add('good'); onGood(b); } else wrong(b);
+    };
+  });
+}
+function drawTurn(p, area) {
+  area.innerHTML = `<div class="seq"><div class="slot fill" style="width:110px;height:110px;padding:6px">${turnSVG(p.target, p.color)}</div></div>
+    <div class="opts">${p.options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="option ${i + 1}" style="padding:8px">${turnSVG(o, p.color)}</button>`).join('')}</div>`;
+  pickOne(area, p.answer, (b) => right(null, b));
+}
+function drawCount(p, area) {
+  const pic = (t) => (t.e ? `<span style="font-size:30px;line-height:1">${t.e}</span>` : `<span style="width:40px;height:40px;display:inline-block">${shapeSVG(t, 0.85)}</span>`);
+  const head = p.mode === 'diff'
+    ? `<div class="seq" style="align-items:center;font-size:30px;font-weight:800">${pic(p.target)}<span>−</span>${pic(p.other)}<span>= ?</span></div>`
+    : `<div class="seq" style="align-items:center;font-size:30px;font-weight:800">${pic(p.target)}<span>= ?</span></div>`;
+  area.innerHTML = `${head}<div class="countbox">${p.items.map((t) => `<span class="ci">${pic(t)}</span>`).join('')}</div>
+    <div class="opts">${p.options.map((o, i) => `<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>`;
+  pickOne(area, p.answer, (b) => right(null, b));
+}
+function drawBalance(p, area) {
+  area.innerHTML = `<div class="scales">${p.scales.map((sc) => {
+      const l = sc.heavyLeft ? sc.heavy : sc.light, rr = sc.heavyLeft ? sc.light : sc.heavy;
+      return `<div class="scale">${scaleSVG(p.items[l], p.items[rr], sc.heavyLeft)}</div>`;
+    }).join('')}</div>
+    <div class="opts">${p.options.map((it, i) => `<button class="opt" data-i="${i}" aria-label="${esc(shapeName(p.items[it]))}">${shapeSVG(p.items[it], 0.85)}</button>`).join('')}</div>`;
+  pickOne(area, p.answer, (b) => right(null, b));
+}
+
 function finish() {
+  if (S.view !== 'play') return;
+  if (R.timer) { clearInterval(R.timer); R.timer = null; }
   const st = L.starsFor(R.mistakes);
-  if (R.world === 'daily') S.dailyDone = today();
+  if (R.sprint) { R.newBest = R.score > S.sprintBest; S.sprintBest = Math.max(S.sprintBest, R.score); }
+  else if (R.world === 'daily') S.dailyDone = today();
   else {
     S.stars[R.world] = S.stars[R.world] || [0, 0, 0];
     S.stars[R.world][R.level] = Math.max(S.stars[R.world][R.level] || 0, st);
@@ -470,23 +577,25 @@ function finish() {
 }
 function result() {
   const { st, sticker, due } = R.result;
-  const hasNext = R.world !== 'daily' && R.level < 2;
+  const hasNext = !R.sprint && R.world !== 'daily' && R.level < 3;
   app.innerHTML = `<div class="panel result">
     ${due ? `<div class="break"><p class="prompt">${esc(tx(T.breakTitle))}</p><p>${esc(tx(T.breakText))}</p>
       <div class="row"><button class="coral" id="brk">${esc(tx(T.takeBreak))}</button><button class="ghost" id="more">${esc(tx(T.oneMore))}</button></div></div>` : ''}
     <div class="hop">${minnu(130)}</div><p class="prompt">${esc(tx(T.done))}</p>
-    <div class="stars" aria-label="${st} stars">${[0, 1, 2].map((i) => `<span class="sp" style="animation-delay:${i * 0.25}s">${i < st ? '★' : '☆'}</span>`).join('')}</div>
+    ${R.sprint ? `<p class="prompt">${esc(tx(T.timeUp))}</p><div class="stars">⚡ ${R.score}</div>
+      <p><b>${R.newBest ? '🏆 ' + esc(tx(T.newBest)) : esc(tx(T.best)) + ': ' + S.sprintBest}</b> · ${esc(tx(T.solved))}: ${R.correct}</p>`
+    : `<div class="stars" aria-label="${st} stars">${[0, 1, 2].map((i) => `<span class="sp" style="animation-delay:${i * 0.25}s">${i < st ? '★' : '☆'}</span>`).join('')}</div>`}
     ${sticker ? `<div class="newst"><span class="big-st">${sticker.e}</span><b>${esc(tx(T.newSticker))}</b> ${esc(S.lang ? sticker.en : sticker.ta)}</div>`
       : `<p><b>${esc(tx(T.allStickers))}</b></p>`}
     ${rankHTML()}
-    <div class="row">${R.world === 'daily' ? '' : `<button class="ghost" id="again">${esc(tx(T.replay))}</button>`}
+    <div class="row">${R.world === 'daily' ? '' : `<button class="${R.sprint ? 'coral' : 'ghost'}" id="again">${esc(tx(T.replay))}</button>`}
     ${hasNext ? `<button class="coral" id="next">${esc(tx(T.next))}</button>` : ''}
-    <button class="ghost" id="hm">${esc(tx(R.world === 'daily' ? T.home : T.pick))}</button></div></div>`;
-  SFX.win(); confetti(120);
+    <button class="ghost" id="hm">${esc(tx(R.world === 'daily' || R.sprint ? T.home : T.pick))}</button></div></div>`;
+  SFX.win(); confetti(R.sprint && R.newBest ? 200 : 120);
   if (sticker) setTimeout(SFX.sticker, 900);
-  if ($('#again')) $('#again').onclick = () => startRound(R.world, R.level);
+  if ($('#again')) $('#again').onclick = () => (R.sprint ? startSprint() : startRound(R.world, R.level));
   if (hasNext) $('#next').onclick = () => startRound(R.world, R.level + 1);
-  $('#hm').onclick = () => go(R.world === 'daily' ? 'home' : 'worlds');
+  $('#hm').onclick = () => go(R.world === 'daily' || R.sprint ? 'home' : 'worlds');
   if (due) {
     $('#brk').onclick = () => { S.lastBreak = Date.now(); go('home'); };
     $('#more').onclick = () => { S.lastBreak = Date.now(); $('.break').remove(); };
@@ -511,25 +620,25 @@ function parents() {
     $('#gf').onsubmit = (e) => { e.preventDefault(); if (+$('#gate-answer').value === gate.a + gate.b) { gate.open = true; render(); } else { $('#gate-answer').value = ''; } };
     return;
   }
-  const rows = L.WORLDS.map((w) => `<tr><td>${esc(tx(T.worlds[w]))}</td>${[0, 1, 2].map((l) => `<td class="st">${'★'.repeat(starsOf(w, l))}${'☆'.repeat(3 - starsOf(w, l))}</td>`).join('')}</tr>`).join('');
+  const rows = L.WORLDS.map((w) => `<tr><td>${esc(tx(T.worlds[w]))}</td>${LV.map((l) => `<td class="st">${'★'.repeat(starsOf(w, l))}${'☆'.repeat(3 - starsOf(w, l))}</td>`).join('')}</tr>`).join('');
   app.innerHTML = `<div class="panel"><p class="prompt">${esc(tx(T.parents))}</p>
     <table><thead><tr><th></th>${T.levels.map((lv) => `<th>${esc(tx(lv))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-    <p>${esc(tx(T.daysPlayed))}: ${S.days.length} · ${esc(tx(T.stickers))}: ${S.stickers.length} / ${L.STICKERS.length}</p>
+    <p>${esc(tx(T.daysPlayed))}: ${S.days.length} · ${esc(tx(T.stickers))}: ${S.stickers.length} / ${L.STICKERS.length} · ${esc(tx(T.sprint))} ${esc(tx(T.best))}: ${S.sprintBest}</p>
     <p><b>${esc(tx(T.breakSetting))}</b></p>
     <div class="row" style="justify-content:flex-start">${[0, 10, 15, 20].map((m) => `<button class="pill brk" data-m="${m}" aria-pressed="${S.breakMins === m}" style="color:inherit;background:${S.breakMins === m ? 'var(--glow)' : 'var(--cell)'}">${m ? m + ' ' + esc(tx(T.mins)) : esc(tx(T.off))}</button>`).join('')}</div>
     <p class="note">${esc(tx(T.privacy))}</p>
     <button class="ghost" id="rst">${esc(tx(T.reset))}</button> <span id="rsm" class="note"></span></div>`;
   app.querySelectorAll('.brk').forEach((b) => { b.onclick = () => { S.breakMins = +b.dataset.m; persist(); render(); }; });
-  $('#rst').onclick = () => { S.stars = {}; S.stickers = []; S.days = []; S.dailyDone = ''; persist(); render(); $('#rsm').textContent = tx(T.resetDone); };
+  $('#rst').onclick = () => { S.stars = {}; S.stickers = []; S.days = []; S.dailyDone = ''; S.sprintBest = 0; persist(); render(); $('#rsm').textContent = tx(T.resetDone); };
 }
 
 $('#lang-ta').onclick = () => setLang(0);
 $('#lang-en').onclick = () => setLang(1);
-$('#back').onclick = () => { window.onkeydown = null; if ((S.view === 'play' || S.view === 'result') && R && R.world !== 'daily') go('worlds'); else { if (gate) gate.open = false; go('home'); } };
+$('#back').onclick = () => { window.onkeydown = null; if ((S.view === 'play' || S.view === 'result') && R && R.world !== 'daily' && !R.sprint) go('worlds'); else { if (gate) gate.open = false; go('home'); } };
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (S.view === 'play') { const b = $('#speak'); if (b) b.disabled = !voiceFor(S.lang ? 'en' : 'ta'); } };
 window.__minnuRound = () => R; // used by the smoke test
 const boot = (d) => {
-  if (d && d.stars) { S.stars = d.stars; S.lang = d.lang || 0; S.sound = d.sound !== false; S.stickers = d.stickers || S.stickers; S.days = d.days || S.days; S.dailyDone = d.dailyDone || S.dailyDone; if (d.breakMins !== undefined) S.breakMins = d.breakMins; }
+  if (d && d.stars) { S.stars = d.stars; S.lang = d.lang || 0; S.sound = d.sound !== false; S.stickers = d.stickers || S.stickers; S.days = d.days || S.days; S.dailyDone = d.dailyDone || S.dailyDone; if (d.breakMins !== undefined) S.breakMins = d.breakMins; if (d.sprintBest) S.sprintBest = d.sprintBest; }
   setLang(S.lang);
 };
 if (hot) hot.ready(boot); else boot({});

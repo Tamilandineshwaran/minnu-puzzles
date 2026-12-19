@@ -36,7 +36,10 @@ class Category extends Named {
   final List<Item> items;
 }
 
-enum World { pattern, number, odd, size, maze, grid }
+enum World { pattern, number, odd, size, maze, grid, turn, count, balance }
+
+/// easy, medium, hard, master
+const kLevels = 4;
 
 sealed class Puzzle {
   const Puzzle();
@@ -52,8 +55,9 @@ class PatternPuzzle extends Puzzle {
 }
 
 class NumberPuzzle extends Puzzle {
-  const NumberPuzzle({required this.step, required this.seq, required this.blank, required this.options, required this.answer});
+  const NumberPuzzle({required this.step, required this.seq, required this.blank, required this.options, required this.answer, this.mul = false});
   final int step;
+  final bool mul; // true: each number is step times the one before
   final List<int?> seq;
   final int blank;
   final List<int> options;
@@ -108,4 +112,51 @@ class GridPuzzle extends Puzzle {
   final List<int> solution;
   final List<int?> puzzle; // null = empty for the child to fill
   final List<Token> symbols; // symbol index -> picture
+}
+
+/// A 3x3 dot picture: which one is the same picture (turned)?
+class TurnPuzzle extends Puzzle {
+  const TurnPuzzle({required this.target, required this.color, required this.options, required this.answer, required this.turned});
+  final List<int> target; // filled cells 0..8
+  final String color;
+  final List<List<int>> options;
+  final int answer;
+  final bool turned;
+}
+
+/// Something to count: an emoji picture or a coloured shape.
+class Thing {
+  const Thing.emoji(String this.emoji) : token = null;
+  const Thing.token(Token this.token) : emoji = null;
+  final String? emoji;
+  final Token? token;
+  String get key => emoji ?? token!.key;
+}
+
+class CountPuzzle extends Puzzle {
+  const CountPuzzle({required this.diff, required this.items, required this.target, this.other, required this.options, required this.answer});
+  final bool diff; // true: how many more target than other
+  final List<Thing> items;
+  final Thing target;
+  final Thing? other;
+  final List<int> options;
+  final int answer;
+}
+
+class Scale {
+  const Scale(this.heavy, this.light, this.heavyLeft);
+  final int heavy, light; // item indexes
+  final bool heavyLeft;
+}
+
+enum BalanceAsk { heavier, heaviest, lightest }
+
+class BalancePuzzle extends Puzzle {
+  const BalancePuzzle({required this.items, required this.scales, required this.ask, required this.options, required this.answer, required this.rank});
+  final List<Token> items;
+  final List<Scale> scales;
+  final BalanceAsk ask;
+  final List<int> options; // item indexes in button order
+  final int answer;
+  final List<int> rank; // rank[item], 0 = heaviest
 }

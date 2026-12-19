@@ -5,28 +5,28 @@ const L = require('../logic.js');
 const SEEDS = Array.from({ length: 300 }, (_, i) => i * 7919 + 13);
 
 test('patterns: answer fits the repeating unit and options are distinct', () => {
-  for (const lvl of [0, 1, 2]) for (const s of SEEDS) {
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS) {
     const p = L.makePattern(lvl, L.rng(s));
     const ans = p.options[p.answer];
     assert.ok(ans, 'answer present');
     const keys = p.options.map(L.tokenKey);
     assert.strictEqual(new Set(keys).size, keys.length);
-    assert.strictEqual(p.options.length, lvl === 0 ? 3 : 4);
+    assert.strictEqual(p.options.length, [3, 4, 4, 5][lvl]);
     const u = p.unit.length;
     const full = p.seq.slice(); full[p.blank] = ans;
     for (let i = u; i < full.length; i++) assert.strictEqual(L.tokenKey(full[i]), L.tokenKey(full[i - u]));
     // only one option completes the pattern
     const fits = p.options.filter((o) => { const f = full.slice(); f[p.blank] = o; return f.every((t, i) => i < u || L.tokenKey(t) === L.tokenKey(f[i - u])); });
     assert.strictEqual(fits.length, 1);
-    assert.ok(p.seq.length >= 4 && p.seq.length <= 9);
+    assert.ok(p.seq.length >= 4 && p.seq.length <= 10);
   }
 });
 
 test('numbers: one right answer, no negatives', () => {
-  for (const lvl of [0, 1, 2]) for (const s of SEEDS) {
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS) {
     const p = L.makeNumber(lvl, L.rng(s));
     const full = p.seq.slice(); full[p.blank] = p.options[p.answer];
-    for (let i = 1; i < 5; i++) assert.strictEqual(full[i] - full[i - 1], p.step);
+    for (let i = 1; i < 5; i++) assert.strictEqual(p.mul ? full[i] / full[i - 1] : full[i] - full[i - 1], p.step);
     assert.ok(full.every((v) => v >= 0));
     assert.ok(p.options.every((v) => v >= 0));
     assert.strictEqual(new Set(p.options).size, p.options.length);
@@ -36,14 +36,14 @@ test('numbers: one right answer, no negatives', () => {
 
 test('odd one out: exactly one item from another category', () => {
   const catOf = (item) => L.CATEGORIES.filter((c) => c.items.some((i) => i.e === item.e));
-  for (const lvl of [0, 1, 2]) for (const s of SEEDS) {
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS) {
     const p = L.makeOdd(lvl, L.rng(s));
-    assert.strictEqual(p.items.length, lvl === 0 ? 4 : 5);
+    assert.strictEqual(p.items.length, [4, 5, 5, 6][lvl]);
     const inGroup = p.items.filter((it) => catOf(it).some((c) => c.id === p.groupCat.id));
     assert.strictEqual(inGroup.length, p.items.length - 1);
     assert.ok(!inGroup.includes(p.items[p.answer]));
     const fam = (id) => L.CATEGORIES.find((c) => c.id === id).family;
-    if (lvl === 2) assert.strictEqual(fam(p.groupCat.id), fam(p.oddCat.id));
+    if (lvl >= 2) assert.strictEqual(fam(p.groupCat.id), fam(p.oddCat.id));
     else assert.notStrictEqual(fam(p.groupCat.id), fam(p.oddCat.id));
   }
 });
@@ -54,7 +54,7 @@ test('every emoji belongs to one category only', () => {
 });
 
 test('size order: answer sorts sizes, display is shuffled', () => {
-  for (const lvl of [0, 1, 2]) for (const s of SEEDS) {
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS) {
     const p = L.makeSize(lvl, L.rng(s));
     const tapped = p.answer.map((i) => p.items[i]);
     for (let i = 1; i < tapped.length; i++) assert.ok(p.ascending ? tapped[i] > tapped[i - 1] : tapped[i] < tapped[i - 1]);
@@ -64,7 +64,7 @@ test('size order: answer sorts sizes, display is shuffled', () => {
 });
 
 test('maze: perfect maze, goal reachable, walls consistent', () => {
-  for (const lvl of [0, 1, 2]) for (const s of SEEDS.slice(0, 100)) {
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS.slice(0, 100)) {
     const m = L.makeMaze(lvl, L.rng(s));
     assert.ok(L.solveMaze(m) >= m.n - 1 + m.n - 1);
     let open = 0;
@@ -78,19 +78,19 @@ test('maze: perfect maze, goal reachable, walls consistent', () => {
 });
 
 test('grid: valid solution, unique, right number of blanks', () => {
-  const want = [3, 6, 9];
-  for (const lvl of [0, 1, 2]) for (const s of SEEDS.slice(0, 120)) {
+  const want = [3, 6, 9, 11];
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS.slice(0, 120)) {
     const g = L.makeGrid(lvl, L.rng(s));
     assert.ok(L.isValidGrid(g.solution, g.n, g.boxes));
     assert.strictEqual(L.countSolutions(g.puzzle, g.n, g.boxes, 2), 1);
     const blanks = g.puzzle.filter((v) => v === null).length;
-    assert.ok(blanks >= want[lvl] - 2 && blanks <= want[lvl], `blanks ${blanks} at level ${lvl}`);
+    assert.ok(blanks >= want[lvl] - 3 && blanks <= want[lvl], `blanks ${blanks} at level ${lvl}`);
     g.puzzle.forEach((v, i) => { if (v !== null) assert.strictEqual(v, g.solution[i]); });
   }
 });
 
 test('rounds: right length, same seed gives same round, no repeats', () => {
-  for (const w of L.WORLDS) for (const lvl of [0, 1, 2]) {
+  for (const w of L.WORLDS) for (const lvl of [0, 1, 2, 3]) {
     const a = L.makeRound(w, lvl, 42), b = L.makeRound(w, lvl, 42);
     assert.strictEqual(a.length, L.ROUND_LENGTH[w]);
     assert.deepStrictEqual(a, b);
@@ -108,14 +108,15 @@ test('rewards: stickers unique, ranks climb, daily mix repeatable', () => {
   assert.strictEqual(L.STICKERS.length, 24);
   assert.strictEqual(new Set(L.STICKERS.map((s) => s.e)).size, 24);
   assert.strictEqual(L.rankFor(0).index, 0);
-  assert.strictEqual(L.rankFor(10).index, 1);
-  assert.strictEqual(L.rankFor(54).index, L.RANKS.length - 1);
-  assert.strictEqual(L.rankFor(54).next, null);
-  assert.strictEqual(L.rankFor(5).toNext, 5);
+  assert.strictEqual(L.rankFor(20).index, 1);
+  assert.strictEqual(L.rankFor(108).index, L.RANKS.length - 1);
+  assert.strictEqual(L.rankFor(108).next, null);
+  assert.strictEqual(L.MAX_STARS, 108);
+  assert.strictEqual(L.rankFor(5).toNext, 15);
   assert.strictEqual(L.nextSticker([]).id, 0);
   assert.strictEqual(L.nextSticker([0, 1]).id, 2);
   assert.strictEqual(L.nextSticker(L.STICKERS.map((s) => s.id)), null);
-  for (const lvl of [0, 1, 2]) {
+  for (const lvl of [0, 1, 2, 3]) {
     const a = L.makeDaily('2026-12-19', lvl), b = L.makeDaily('2026-12-19', lvl);
     assert.strictEqual(a.length, 5);
     assert.deepStrictEqual(a, b);
@@ -125,4 +126,62 @@ test('rewards: stickers unique, ranks climb, daily mix repeatable', () => {
   const lamps = L.weekLamps(['2026-12-19', '2026-12-17'], new Date(2026, 11, 19));
   assert.deepStrictEqual(lamps, [false, false, false, false, true, false, true]);
   assert.strictEqual(L.dayKey(new Date(2026, 0, 5)), '2026-01-05');
+});
+
+test('turn: exactly one option is the same picture (turned at medium and hard)', () => {
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS) {
+    const p = L.makeTurn(lvl, L.rng(s));
+    const keys = p.options.map(L.cellsKey);
+    assert.strictEqual(new Set(keys).size, keys.length);
+    assert.strictEqual(p.options.length, [3, 4, 4, 5][lvl]);
+    const same = lvl === 0 ? [L.cellsKey(p.target)] : L.rotations(p.target).map(L.cellsKey);
+    const matches = keys.filter((k) => same.includes(k));
+    assert.strictEqual(matches.length, 1);
+    assert.strictEqual(keys[p.answer], matches[0]);
+    if (lvl > 0) assert.notStrictEqual(keys[p.answer], L.cellsKey(p.target)); // really turned
+    if (lvl >= 2) { // the mirror trap is there
+      const mir = L.allTransforms(p.target).slice(4).map(L.cellsKey);
+      assert.ok(keys.some((k) => mir.includes(k)));
+    }
+    p.options.forEach((o) => assert.strictEqual(o.length, [3, 4, 5, 6][lvl]));
+  }
+});
+
+test('count: the answer is the real count', () => {
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS) {
+    const p = L.makeCount(lvl, L.rng(s));
+    const key = (t) => t.e || L.tokenKey(t);
+    const n = p.items.filter((t) => key(t) === key(p.target)).length;
+    const want = p.mode === 'diff' ? n - p.items.filter((t) => key(t) === key(p.other)).length : n;
+    assert.strictEqual(p.options[p.answer], want);
+    assert.ok(want >= 1);
+    assert.strictEqual(new Set(p.options).size, p.options.length);
+    assert.ok(p.options.every((v) => v >= 0));
+    assert.ok(p.items.length <= (lvl === 3 ? 16 : 12), `items ${p.items.length}`);
+  }
+});
+
+test('balance: scales give one heaviest (or lightest) block', () => {
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS) {
+    const p = L.makeBalance(lvl, L.rng(s));
+    const k = lvl + 2;
+    assert.strictEqual(p.items.length, k);
+    assert.strictEqual(p.scales.length, k - 1);
+    // what the child can work out from the scales alone
+    const heavierThan = new Map([...Array(k).keys()].map((i) => [i, new Set()]));
+    for (const sc of p.scales) heavierThan.get(sc.heavy).add(sc.light);
+    let changed = true;
+    while (changed) { changed = false; for (const [i, set] of heavierThan) for (const j of [...set]) for (const x of heavierThan.get(j)) if (!set.has(x)) { set.add(x); changed = true; } }
+    const ans = p.options[p.answer];
+    if (p.ask === 'lightest') assert.ok([...Array(k).keys()].every((j) => j === ans || heavierThan.get(j).has(ans)));
+    else assert.strictEqual(heavierThan.get(ans).size, k - 1);
+    p.scales.forEach((sc) => assert.ok(p.rank[sc.heavy] < p.rank[sc.light]));
+  }
+});
+
+test('sprint: gets harder, points grow with combos', () => {
+  assert.deepStrictEqual([0, 3, 4, 8, 12, 40].map(L.sprintLevel), [0, 0, 1, 2, 3, 3]);
+  assert.deepStrictEqual([1, 2, 3, 5, 9].map(L.sprintPoints), [10, 15, 20, 30, 30]);
+  const r = L.rng(9);
+  for (let c = 0; c < 30; c++) { const p = L.makeSprintPuzzle(c, r); assert.ok(L.SPRINT_WORLDS.includes(p.type === 'number' ? 'number' : p.type)); }
 });

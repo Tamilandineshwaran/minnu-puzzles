@@ -118,12 +118,8 @@ class _PlayScreenState extends State<PlayScreen> {
     final s = AppScope.of(context);
     final p = puzzles[index];
     final ask = Str.ask(p);
-    final body = switch (p) {
-      PatternPuzzle() || NumberPuzzle() || OddPuzzle() => ChoiceView(key: ValueKey(index), puzzle: p, onRight: _right, onWrong: _wrong),
-      SizePuzzle q => SizeView(key: ValueKey(index), puzzle: q, onRight: _right, onWrong: _wrong, onStep: _step),
-      MazePuzzle q => MazeView(key: ValueKey(index), puzzle: q, onRight: _right, onBump: _bump, onStep: _step),
-      GridPuzzle q => GridPuzzleView(key: ValueKey(index), puzzle: q, onRight: _right, onWrong: _wrong, onStep: _step, onHint: () => setState(() => coach = Str.pickCell)),
-    };
+    final body = puzzleView(p, index,
+        onRight: _right, onWrong: _wrong, onStep: _step, onBump: _bump, onHint: () => setState(() => coach = Str.pickCell));
     return Scaffold(
       backgroundColor: worldColor(widget.world),
       body: ConfettiLayer(
@@ -175,6 +171,125 @@ class _PlayScreenState extends State<PlayScreen> {
 
 typedef RightFn = void Function([Bi? extra]);
 typedef WrongFn = void Function([Bi msg]);
+
+/// The widget that plays one puzzle. Shared by rounds, today's mix and Brain Sprint.
+Widget puzzleView(Puzzle p, int index,
+        {required RightFn onRight,
+        required WrongFn onWrong,
+        required VoidCallback onStep,
+        required VoidCallback onBump,
+        required VoidCallback onHint}) =>
+    switch (p) {
+      PatternPuzzle() || NumberPuzzle() || OddPuzzle() => ChoiceView(key: ValueKey(index), puzzle: p, onRight: onRight, onWrong: onWrong),
+      SizePuzzle q => SizeView(key: ValueKey(index), puzzle: q, onRight: onRight, onWrong: onWrong, onStep: onStep),
+      MazePuzzle q => MazeView(key: ValueKey(index), puzzle: q, onRight: onRight, onBump: onBump, onStep: onStep),
+      GridPuzzle q => GridPuzzleView(key: ValueKey(index), puzzle: q, onRight: onRight, onWrong: onWrong, onStep: onStep, onHint: onHint),
+      TurnPuzzle q => PickOneView(
+          key: ValueKey(index),
+          header: Center(child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(border: Border.all(color: kGlow, width: 3), borderRadius: BorderRadius.circular(16)), child: TurnPicture(q.target, q.color, size: 110))),
+          options: [for (final o in q.options) TurnPicture(o, q.color, size: 70)],
+          answer: q.answer,
+          onRight: onRight,
+          onWrong: onWrong),
+      CountPuzzle q => PickOneView(
+          key: ValueKey(index),
+          header: CountHeader(q),
+          options: [for (final o in q.options) Text('$o', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800))],
+          answer: q.answer,
+          onRight: onRight,
+          onWrong: onWrong),
+      BalancePuzzle q => PickOneView(
+          key: ValueKey(index),
+          header: Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+            for (final sc in q.scales)
+              ScaleView(
+                left: q.items[sc.heavyLeft ? sc.heavy : sc.light],
+                right: q.items[sc.heavyLeft ? sc.light : sc.heavy],
+                leftHeavy: sc.heavyLeft,
+                width: 150,
+              ),
+          ]),
+          options: [for (final i in q.options) ShapeView(q.items[i], size: 64)],
+          answer: q.answer,
+          onRight: onRight,
+          onWrong: onWrong),
+    };
+
+/// Pick one answer from a row of buttons, under an optional picture.
+class PickOneView extends StatefulWidget {
+  const PickOneView({super.key, this.header, required this.options, required this.answer, required this.onRight, required this.onWrong});
+  final Widget? header;
+  final List<Widget> options;
+  final int answer;
+  final RightFn onRight;
+  final WrongFn onWrong;
+  @override
+  State<PickOneView> createState() => _PickOneViewState();
+}
+
+class _PickOneViewState extends State<PickOneView> {
+  bool done = false;
+  int? wrongPick;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        if (widget.header != null) ...[widget.header!, const SizedBox(height: 16)],
+        Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [
+          for (var i = 0; i < widget.options.length; i++)
+            InkWell(
+              key: Key('opt-$i'),
+              borderRadius: BorderRadius.circular(16),
+              onTap: () {
+                if (done) return;
+                if (i == widget.answer) {
+                  setState(() => done = true);
+                  widget.onRight();
+                } else {
+                  setState(() => wrongPick = i);
+                  widget.onWrong();
+                }
+              },
+              child: Container(
+                width: 84,
+                constraints: const BoxConstraints(minHeight: 84),
+                padding: const EdgeInsets.all(6),
+                alignment: Alignment.center,
+                decoration: _cellDeco(context,
+                    width: 3, border: done && i == widget.answer ? const Color(0xFF2A9D5C) : (wrongPick == i ? kCoral : null)),
+                child: widget.options[i],
+              ),
+            ),
+        ]),
+      ]);
+}
+
+/// The things to count, with "X = ?" or "X − Y = ?" on top.
+class CountHeader extends StatelessWidget {
+  const CountHeader(this.p, {super.key});
+  final CountPuzzle p;
+  Widget _pic(Thing t, double size) =>
+      t.emoji != null ? Text(t.emoji!, style: TextStyle(fontSize: size * .8)) : ShapeView(t.token!, size: size);
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    const big = TextStyle(fontSize: 30, fontWeight: FontWeight.w800);
+    return Column(children: [
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        _pic(p.target, 44),
+        if (p.diff) ...[const Text('  −  ', style: big), _pic(p.other!, 44)],
+        const Text('  =  ?', style: big),
+      ]),
+      const SizedBox(height: 10),
+      Container(
+        constraints: const BoxConstraints(maxWidth: 420),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: cs.surfaceContainerHighest, border: Border.all(color: cs.outlineVariant, width: 2), borderRadius: BorderRadius.circular(18)),
+        child: Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
+          for (final t in p.items) SizedBox(width: 44, height: 44, child: Center(child: _pic(t, 40))),
+        ]),
+      ),
+    ]);
+  }
+}
 
 BoxDecoration _cellDeco(BuildContext context, {Color? border, double width = 2, Color? fill}) {
   final cs = Theme.of(context).colorScheme;

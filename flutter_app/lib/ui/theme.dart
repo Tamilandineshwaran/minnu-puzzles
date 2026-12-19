@@ -43,5 +43,8 @@ Color worldColor(World? w) => switch (w) {
       World.size => const Color(0xFFF77F00),
       World.maze => const Color(0xFF1F9D55),
       World.grid => const Color(0xFFE0457B),
+      World.turn => const Color(0xFF0097A7),
+      World.count => const Color(0xFFD64550),
+      World.balance => const Color(0xFF5B5BD6),
       null => kSea,
     };

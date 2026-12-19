@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minnu Puzzles</title>
-<meta name="claude:search" content="A bilingual Tamil and English logic puzzle game for children aged 5 to 9, guided by Minnu, a friendly firefly. Children solve patterns, number sequences, odd one out, size ordering, mazes and small shape grids like a mini sudoku, earning stars, stickers for a sticker book and a daily puzzle mix, with confetti celebrations and a gentle break reminder. It works offline with no ads, like LogicLike-style brain games.">
+<meta name="claude:search" content="A bilingual Tamil and English logic puzzle game for children aged 5 to 9, guided by Minnu, a friendly firefly. Children solve patterns, number sequences, odd one out, size ordering, mazes, mini sudoku shape grids, rotated pictures, counting and balance scales, earning stars across four levels up to Master, stickers for a sticker book, a daily puzzle mix and a 60-second Brain Sprint with a best score, with confetti celebrations and a gentle break reminder. It works offline with no ads, like LogicLike-style brain games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&display=swap">
 <style>
@@ -34,8 +34,9 @@ button:disabled{opacity:.45;cursor:default}
 .world h2{font-size:21px;margin:0;line-height:1.1}
 .world .sub{color:var(--soft);font-size:14px;margin:0 0 8px}
 .world .art{height:58px;display:flex;gap:4px;align-items:center;margin-bottom:6px}
-.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.lv button{background:var(--cell);border:2px solid var(--line);font-size:14px;line-height:1.1;padding:4px 2px;min-height:58px}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.lv button{background:var(--cell);border:2px solid var(--line);font-size:13px;line-height:1.1;padding:4px 1px;min-height:58px}
+.lv button:last-child{border-color:#b388ff}
 .lv b{display:block;font-size:15px}
 .st{color:#e2a400;letter-spacing:1px;font-size:13px}
 .bar{display:flex;gap:6px;align-items:center;margin:4px 0 12px}
@@ -79,11 +80,12 @@ body{background-color:var(--sea);background-image:radial-gradient(circle at 12% 
 .world h2{color:var(--wc)}
 :root[data-theme=dark] .world h2{filter:brightness(1.35)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .world h2{filter:brightness(1.35)}}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .tile{display:grid;justify-items:start;text-align:start;padding:14px;border-radius:24px;color:#fff;box-shadow:0 7px 0 rgba(0,0,0,.18);line-height:1.2}
 .tile b{font-size:20px}.tile span{font-size:14px;opacity:.92}
 .tile .te{font-size:34px;opacity:1}
-.daily{background:var(--coral)}.book{background:#8e44ad}
+.daily{background:var(--coral)}.book{background:#8e44ad}.sprint{background:#2a6fdb}
+.tbar{flex:1;height:14px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden}.tbar i{display:block;height:100%;background:var(--glow);transition:width .2s linear}
 .rank{display:flex;gap:10px;align-items:center}
 .jar{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,rgba(255,216,77,.6),transparent 70%)}
 .meter{height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin:4px 0}
@@ -109,6 +111,10 @@ body{background-color:var(--sea);background-image:radial-gradient(circle at 12% 
 .opt:nth-child(5n+1){border-color:#ffb3a1}.opt:nth-child(5n+2){border-color:#a9c4f5}.opt:nth-child(5n+3){border-color:#d6b3ea}.opt:nth-child(5n+4){border-color:#ffd59a}.opt:nth-child(5n+5){border-color:#a7e0bf}
 .opt.good{border-color:#2a9d5c}
 @media (prefers-reduced-motion:reduce){.pop,.hop,.stars .sp,.big-st{animation:none}}
+.countbox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:var(--cell);border:2px solid var(--line);border-radius:18px;padding:12px;margin:0 auto 16px;max-width:420px}
+.ci{display:inline-grid;place-items:center;width:44px;height:44px}
+.scales{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:16px}
+.scale{width:min(46%,220px);aspect-ratio:200/130;background:var(--cell);border:2px solid var(--line);border-radius:18px;padding:4px}
 .hide{display:none!important}
 @media (max-width:520px){.hero{grid-template-columns:1fr;text-align:center}.hero svg{max-height:210px}}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}#hero-minnu .glow{animation:none}}

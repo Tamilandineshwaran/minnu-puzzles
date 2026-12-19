@@ -183,3 +183,92 @@ class _LampPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+/// A 3x3 dot picture for the "Turn it" puzzles.
+class TurnPicture extends StatelessWidget {
+  const TurnPicture(this.cells, this.color, {super.key, this.size = 72});
+  final List<int> cells;
+  final String color;
+  final double size;
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: _TurnPainter(cells, colorOf(color), Theme.of(context).colorScheme.onSurface),
+      );
+}
+
+class _TurnPainter extends CustomPainter {
+  _TurnPainter(this.cells, this.color, this.ink);
+  final List<int> cells;
+  final Color color, ink;
+  @override
+  void paint(Canvas c, Size size) {
+    c.scale(size.width / 90);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(1, 1, 88, 88), const Radius.circular(10)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = ink.withValues(alpha: .25));
+    for (var i = 0; i < 9; i++) {
+      final on = cells.contains(i);
+      c.drawCircle(Offset(15.0 + (i % 3) * 30, 15.0 + (i ~/ 3) * 30), on ? 11 : 4, Paint()..color = on ? color : ink.withValues(alpha: .2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TurnPainter old) => old.cells != cells || old.color != color || old.ink != ink;
+}
+
+/// A balance scale: the heavier side hangs lower.
+class ScaleView extends StatelessWidget {
+  const ScaleView({super.key, required this.left, required this.right, required this.leftHeavy, this.width = 160});
+  final Token left, right;
+  final bool leftHeavy;
+  final double width;
+  @override
+  Widget build(BuildContext context) {
+    final u = width / 200;
+    final dy = 16 * u, ly = 40 * u + (leftHeavy ? dy : -dy), ry = 40 * u + (leftHeavy ? -dy : dy);
+    final tok = 40 * u;
+    return SizedBox(
+      width: width,
+      height: 130 * u,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(child: CustomPaint(painter: _ScalePainter(leftHeavy))),
+        Positioned(left: 20 * u - tok / 2, top: ly + 34 * u - tok, child: ShapeView(left, size: tok)),
+        Positioned(left: 180 * u - tok / 2, top: ry + 34 * u - tok, child: ShapeView(right, size: tok)),
+      ]),
+    );
+  }
+}
+
+class _ScalePainter extends CustomPainter {
+  _ScalePainter(this.leftHeavy);
+  final bool leftHeavy;
+  @override
+  void paint(Canvas c, Size size) {
+    c.scale(size.width / 200);
+    const wood = Color(0xFF8A5A2B);
+    final ly = 40.0 + (leftHeavy ? 16 : -16), ry = 40.0 + (leftHeavy ? -16 : 16);
+    c.drawPath(Path()..moveTo(100, 44)..lineTo(86, 122)..lineTo(114, 122)..close(), Paint()..color = wood);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(70, 118, 60, 8), const Radius.circular(4)), Paint()..color = const Color(0xFF6B4220));
+    final line = Paint()
+      ..color = wood
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round;
+    c.drawLine(Offset(20, ly), Offset(180, ry), line);
+    c.drawCircle(const Offset(100, 40), 7, Paint()..color = const Color(0xFFFFD84D));
+    final thin = Paint()
+      ..color = wood
+      ..strokeWidth = 2;
+    c.drawLine(Offset(20, ly), Offset(20, ly + 34), thin);
+    c.drawLine(Offset(180, ry), Offset(180, ry + 34), thin);
+    final pan = Paint()..color = const Color(0xFFC98B4B);
+    for (final (x, y) in [(20.0, ly + 34), (180.0, ry + 34)]) {
+      c.drawPath(Path()..moveTo(x - 24, y)..lineTo(x + 24, y)..quadraticBezierTo(x, y + 14, x - 24, y)..close(), pan);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ScalePainter old) => old.leftHeavy != leftHeavy;
+}

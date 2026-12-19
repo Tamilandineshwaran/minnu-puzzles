@@ -7,6 +7,7 @@ import 'art.dart';
 import 'common.dart';
 import 'parents_screen.dart';
 import 'play_screen.dart';
+import 'sprint_screen.dart';
 import 'sticker_screen.dart';
 import 'theme.dart';
 import 'worlds_screen.dart';
@@ -59,6 +60,15 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ]),
+          const SizedBox(height: 12),
+          _Tile(
+            key: const Key('sprint'),
+            color: const Color(0xFF2A6FDB),
+            emoji: '⚡',
+            title: s.t(Str.sprint),
+            sub: '${s.t(Str.sprintSub)} · ${s.t(Str.best)} ${s.sprintBest}',
+            onTap: () => open(const SprintScreen()),
+          ),
           const SizedBox(height: 16),
           const Panel(child: Column(children: [RankCard(), SizedBox(height: 12), WeekLamps()])),
           const SizedBox(height: 12),

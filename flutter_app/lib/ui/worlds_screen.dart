@@ -38,8 +38,8 @@ class WorldsScreen extends StatelessWidget {
                   Text(s.t(Str.worlds[w]!), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: worldColor(w))),
                   const SizedBox(height: 8),
                   Row(children: [
-                    for (var l = 0; l < 3; l++) ...[
-                      if (l > 0) const SizedBox(width: 6),
+                    for (var l = 0; l < kLevels; l++) ...[
+                      if (l > 0) const SizedBox(width: 4),
                       Expanded(
                         child: OutlinedButton(
                           key: Key('level-${w.name}-$l'),

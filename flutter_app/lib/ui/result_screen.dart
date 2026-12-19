@@ -127,7 +127,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       onPressed: () => _play(widget.level),
                       child: Text(s.t(Str.replay)),
                     ),
-                  if (widget.world != null && widget.level < 2)
+                  if (widget.world != null && widget.level < kLevels - 1)
                     FilledButton(
                       key: const Key('next-level'),
                       style: FilledButton.styleFrom(backgroundColor: kCoral),

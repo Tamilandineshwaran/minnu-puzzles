@@ -8,8 +8,8 @@ class Str {
   static const tagline = ('வடிவம், எண், வழி, கட்டம்: மின்னுவுடன் யோசித்து விளையாடு!', 'Shapes, numbers, mazes and grids: think and play with Minnu!');
   static const play = ('விளையாடு', 'Play');
   static const pick = ('ஒரு விளையாட்டைத் தேர்ந்தெடு', 'Pick a game');
-  static const levels = [('எளிது', 'Easy'), ('நடுத்தரம்', 'Medium'), ('கடினம்', 'Hard')];
-  static const ages = ['5-6', '6-7', '8-9'];
+  static const levels = [('எளிது', 'Easy'), ('நடுத்தரம்', 'Medium'), ('கடினம்', 'Hard'), ('மாஸ்டர்', 'Master')];
+  static const ages = ['5-6', '6-7', '8-9', '10+'];
   static const locked = ('பூட்டு', 'Locked');
   static const hello = ('வணக்கம்! நான் மின்னு. வா, யோசிப்போம்!', "Hi! I'm Minnu. Let's think together!");
   static const good = [('சூப்பர்!', 'Great!'), ('நன்று!', 'Well done!'), ('சரியாகக் கண்டுபிடித்தாய்!', 'You got it!')];
@@ -49,6 +49,12 @@ class Str {
   static const starsWord = ('நட்சத்திரங்கள்', 'stars');
   static const moreTo = ('இன்னும்', 'more to');
   static const home = ('முகப்பு', 'Home');
+  static const sprint = ('மூளை ஓட்டம்', 'Brain Sprint');
+  static const sprintSub = ('60 விநாடிகள்', '60 seconds');
+  static const best = ('சிறந்தது', 'Best');
+  static const newBest = ('புதிய சாதனை!', 'New best score!');
+  static const timeUp = ('நேரம் முடிந்தது!', "Time's up!");
+  static const solved = ('தீர்த்தவை', 'Solved');
 
   static const worlds = <World, Bi>{
     World.pattern: ('வடிவ வரிசை', 'Patterns'),
@@ -57,6 +63,9 @@ class Str {
     World.size: ('சிறிது பெரிது', 'Small to big'),
     World.maze: ('வழி தேடு', 'Mazes'),
     World.grid: ('வடிவக் கட்டம்', 'Shape grid'),
+    World.turn: ('சுழல் படம்', 'Turn it'),
+    World.count: ('எண்ணு', 'Count'),
+    World.balance: ('தராசு', 'Balance'),
   };
 
   static Bi ask(Puzzle p) => switch (p) {
@@ -73,6 +82,16 @@ class Str {
             ? ('ஒவ்வொரு வரிசையிலும் நெடுவரிசையிலும் ஒவ்வொரு வடிவமும் ஒருமுறை. சிறிய பெட்டிகளிலும் ஒருமுறை மட்டுமே',
                 'Every row and column has each shape once. Each small box too')
             : ('ஒவ்வொரு வரிசையிலும் நெடுவரிசையிலும் ஒவ்வொரு வடிவமும் ஒருமுறை', 'Every row and column has each shape once'),
+        TurnPuzzle(:final turned) =>
+          turned ? ('சுழற்றினால் இதே படம் எது?', 'Which is the same picture, turned?') : ('இதே படம் எது?', 'Find the same picture'),
+        CountPuzzle(:final diff) => diff
+            ? ('முதலாவது இரண்டாவதை விட எத்தனை அதிகம்?', 'How many more of the first than the second?')
+            : ('இவை எத்தனை உள்ளன?', 'How many of these are there?'),
+        BalancePuzzle(:final ask) => switch (ask) {
+            BalanceAsk.heavier => ('எது கனமானது?', 'Which one is heavier?'),
+            BalanceAsk.heaviest => ('தராசுகளைப் பார். எது மிகக் கனமானது?', 'Look at the scales. Which is the heaviest?'),
+            BalanceAsk.lightest => ('தராசுகளைப் பார். எது மிக இலேசானது?', 'Look at the scales. Which is the lightest?'),
+          },
       };
 
   static Bi oddExplain(OddPuzzle p) {

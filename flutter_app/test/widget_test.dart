@@ -11,6 +11,7 @@ import 'package:minnu_puzzles/ui/parents_screen.dart';
 import 'package:minnu_puzzles/logic/rewards.dart';
 import 'package:minnu_puzzles/ui/play_screen.dart';
 import 'package:minnu_puzzles/ui/sfx.dart';
+import 'package:minnu_puzzles/ui/sprint_screen.dart';
 import 'package:minnu_puzzles/ui/sticker_screen.dart';
 import 'package:minnu_puzzles/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,6 +43,12 @@ Future<void> solve(WidgetTester tester, Puzzle p) async {
         await tester.tap(find.byKey(Key('dir-${d.name}')));
         await tester.pump();
       }
+    case TurnPuzzle q:
+      await tester.tap(find.byKey(Key('opt-${q.answer}')));
+    case CountPuzzle q:
+      await tester.tap(find.byKey(Key('opt-${q.answer}')));
+    case BalancePuzzle q:
+      await tester.tap(find.byKey(Key('opt-${q.answer}')));
     case GridPuzzle q:
       for (var i = 0; i < q.puzzle.length; i++) {
         if (q.puzzle[i] != null) continue;
@@ -223,6 +230,53 @@ void main() {
     await tester.tap(find.byKey(const Key('reset')));
     await tester.pump();
     expect(s.stars(World.odd, 0), 0);
+  });
+
+  testWidgets('every new world plays at every level, including master', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    for (final w in [World.turn, World.count, World.balance, World.pattern, World.number]) {
+      for (var lvl = 0; lvl < kLevels; lvl++) {
+        final seed = 100 + lvl;
+        final round = makeRound(w, lvl, seed);
+        await tester.pumpWidget(KeyedSubtree(key: UniqueKey(), child: host(s, PlayScreen(world: w, level: lvl, seed: seed))));
+        for (final p in round) {
+          await solve(tester, p);
+        }
+        expect(find.byKey(const Key('result-stars')), findsOneWidget, reason: '$w $lvl');
+        expect(s.stars(w, lvl), 3, reason: '$w $lvl');
+      }
+    }
+    expect(s.unlocked(World.turn, 3), isTrue);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('brain sprint: score climbs, time runs out, best is saved', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    const seed = 77;
+    await tester.pumpWidget(host(s, const SprintScreen(seed: seed)));
+    final g = Gen(seed);
+    var p = makeSprintPuzzle(0, g);
+    for (var c = 0; c < 6; c++) {
+      await solve(tester, p);
+      p = makeSprintPuzzle(c + 1, g);
+    }
+    expect(find.text('⚡ ${10 + 15 + 20 + 25 + 30 + 30}'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 61));
+    await tester.pump();
+    expect(find.byKey(const Key('sprint-result')), findsOneWidget);
+    expect(s.sprintBest, 130);
+    expect(find.textContaining(Str.newBest.$1), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  test('old saves with 3 levels still load', () async {
+    SharedPreferences.setMockInitialValues({'stars.pattern': ['3', '2', '1']});
+    final s = AppState(await SharedPreferences.getInstance());
+    expect(s.stars(World.pattern, 2), 1);
+    expect(s.stars(World.pattern, 3), 0);
+    expect(s.unlocked(World.pattern, 3), isTrue);
   });
 }
 

@@ -22,12 +22,17 @@ class AppState extends ChangeNotifier {
     sound = _prefs.getBool('sound') ?? true;
     for (final w in World.values) {
       final saved = _prefs.getStringList('stars.${w.name}');
-      _stars[w] = saved == null ? [0, 0, 0] : saved.map((s) => int.tryParse(s) ?? 0).toList();
+      final list = saved == null ? <int>[] : saved.map((s) => int.tryParse(s) ?? 0).toList();
+      while (list.length < kLevels) {
+        list.add(0); // older saves had 3 levels
+      }
+      _stars[w] = list;
     }
     stickers = (_prefs.getStringList('stickers') ?? const []).map(int.parse).toList();
     days = List.of(_prefs.getStringList('days') ?? const []);
     dailyDone = _prefs.getString('dailyDone') ?? '';
     breakMins = _prefs.getInt('breakMins') ?? 15;
+    sprintBest = _prefs.getInt('sprintBest') ?? 0;
     lastBreak = now();
   }
 
@@ -40,6 +45,7 @@ class AppState extends ChangeNotifier {
   late List<String> days;
   late String dailyDone;
   late int breakMins; // 0 = off
+  late int sprintBest;
   late DateTime lastBreak;
 
   String t(Bi s) => english ? s.$2 : s.$1;
@@ -73,19 +79,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Records a finished round. world == null means today's mix.
-  RoundReward finishRound(World? world, int level, int mistakes) {
-    final s = starsFor(mistakes);
-    if (world == null) {
-      dailyDone = today;
-      _prefs.setString('dailyDone', dailyDone);
-    } else {
-      final list = _stars[world]!;
-      if (s > list[level]) {
-        list[level] = s;
-        _prefs.setStringList('stars.${world.name}', list.map((e) => '$e').toList());
-      }
+  /// Records a finished Brain Sprint. Returns true for a new best score.
+  (bool, RoundReward) finishSprint(int score) {
+    final isBest = score > sprintBest;
+    if (isBest) {
+      sprintBest = score;
+      _prefs.setInt('sprintBest', score);
     }
+    return (isBest, _common(starsFor(0)));
+  }
+
+  RoundReward _common(int s) {
     if (!days.contains(today)) {
       days.add(today);
       _prefs.setStringList('days', days);
@@ -100,6 +104,22 @@ class AppState extends ChangeNotifier {
     return RoundReward(stars: s, sticker: sticker, breakDue: due);
   }
 
+  /// Records a finished round. world == null means today's mix.
+  RoundReward finishRound(World? world, int level, int mistakes) {
+    final s = starsFor(mistakes);
+    if (world == null) {
+      dailyDone = today;
+      _prefs.setString('dailyDone', dailyDone);
+    } else {
+      final list = _stars[world]!;
+      if (s > list[level]) {
+        list[level] = s;
+        _prefs.setStringList('stars.${world.name}', list.map((e) => '$e').toList());
+      }
+    }
+    return _common(s);
+  }
+
   void recordStars(World w, int level, int s) {
     final list = _stars[w]!;
     if (s > list[level]) {
@@ -111,13 +131,14 @@ class AppState extends ChangeNotifier {
 
   void resetProgress() {
     for (final w in World.values) {
-      _stars[w] = [0, 0, 0];
+      _stars[w] = List.filled(kLevels, 0);
       _prefs.remove('stars.${w.name}');
     }
     stickers = [];
     days = [];
     dailyDone = '';
-    for (final k in ['stickers', 'days', 'dailyDone']) {
+    sprintBest = 0;
+    for (final k in ['stickers', 'days', 'dailyDone', 'sprintBest']) {
       _prefs.remove(k);
     }
     notifyListeners();

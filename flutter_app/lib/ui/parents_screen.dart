@@ -53,11 +53,11 @@ class _ParentsScreenState extends State<ParentsScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(children: [
                           Expanded(child: Text(s.t(Str.worlds[w]!), style: const TextStyle(fontWeight: FontWeight.w700))),
-                          for (var l = 0; l < 3; l++) Padding(padding: const EdgeInsets.only(left: 8), child: StarsText(s.stars(w, l))),
+                          for (var l = 0; l < kLevels; l++) Padding(padding: const EdgeInsets.only(left: 6), child: StarsText(s.stars(w, l), size: 12)),
                         ]),
                       ),
                     const SizedBox(height: 8),
-                    Text('${s.t(Str.daysPlayed)}: ${s.days.length} · ${s.t(Str.stickers)}: ${s.stickers.length} / ${kStickers.length}'),
+                    Text('${s.t(Str.daysPlayed)}: ${s.days.length} · ${s.t(Str.stickers)}: ${s.stickers.length} / ${kStickers.length} · ${s.t(Str.sprint)} ${s.t(Str.best)}: ${s.sprintBest}'),
                     const SizedBox(height: 12),
                     Text(s.t(Str.breakSetting), style: const TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),

@@ -42,14 +42,14 @@ class Rank {
   final String en, ta;
 }
 
-/// Minnu glows brighter as total stars grow (max 54).
-const kMaxStars = 54;
+/// Minnu glows brighter as total stars grow (9 worlds x 4 levels x 3 stars = 108).
+final kMaxStars = World.values.length * kLevels * 3;
 const kRanks = <Rank>[
   Rank(0, 'Little spark', 'சிறு தீப்பொறி'),
-  Rank(10, 'Glow bug', 'ஒளிப்பூச்சி'),
-  Rank(22, 'Bright light', 'பிரகாச ஒளி'),
-  Rank(36, 'Shining star', 'மின்னும் நட்சத்திரம்'),
-  Rank(50, 'Puzzle champion', 'புதிர் வீரன்'),
+  Rank(20, 'Glow bug', 'ஒளிப்பூச்சி'),
+  Rank(45, 'Bright light', 'பிரகாச ஒளி'),
+  Rank(70, 'Shining star', 'மின்னும் நட்சத்திரம்'),
+  Rank(100, 'Puzzle master', 'புதிர் மாஸ்டர்'),
 ];
 
 class RankInfo {

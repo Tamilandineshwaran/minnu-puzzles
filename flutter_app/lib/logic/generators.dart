@@ -18,6 +18,7 @@ class Gen {
     ['AB', 'AAB'],
     ['ABC', 'ABB', 'AABB'],
     ['ABCD', 'ABBC', 'ABAC'],
+    ['ABCDE', 'AABBC', 'ABCAD'],
   ];
 
   PatternPuzzle pattern(int level) {
@@ -29,6 +30,10 @@ class Gen {
       final shapes = shuffled(kShapes).take(k).toList();
       final colors = shuffled(kColors).take(k).toList();
       tokens = [for (var i = 0; i < k; i++) Token(shapes[i].id, colors[i].id)];
+    } else if (level == 3) {
+      // master: tokens share shapes and colours, so look closely
+      final sh = shuffled(kShapes).take(3).toList(), co = shuffled(kColors).take(3).toList();
+      tokens = shuffled([for (final a in sh) for (final b in co) Token(a.id, b.id)]).take(k).toList();
     } else if (r.nextBool()) {
       final s = pick(kShapes).id; // only colour changes
       tokens = shuffled(kColors).take(k).map((c) => Token(s, c.id)).toList();
@@ -38,11 +43,11 @@ class Gen {
     }
     final byLetter = {for (var i = 0; i < k; i++) letters[i]: tokens[i]};
     var reps = max(2, (6 / unit.length).ceil());
-    if (unit.length * reps > 9) reps = 2;
+    if (unit.length * reps > 10) reps = 2;
     final full = <Token>[for (var i = 0; i < reps; i++) for (final ch in unit.split('')) byLetter[ch]!];
     final blank = level < 2 ? full.length - 1 : range(unit.length, full.length - 1);
     final answer = full[blank];
-    final nOpts = level == 0 ? 3 : 4;
+    final nOpts = const [3, 4, 4, 5][level];
     final opts = <Token>[answer, ...shuffled(tokens.where((t) => t != answer))];
     final sameShape = tokens.every((t) => t.shape == tokens.first.shape);
     var guard = 0;
@@ -80,20 +85,33 @@ class Gen {
           step = 1;
           start = range(10, 15);
       }
-    } else {
+    } else if (level == 2) {
       step = pick(const [3, 4, 5, 10, -2, -5]);
       if (step > 0) {
         start = step == 10 ? range(10, 50) : range(1, 30);
       } else {
         start = range(-step * 4 + 1, -step * 4 + 30);
       }
+    } else if (r.nextDouble() < .35) {
+      // master: doubling
+      final st = range(1, 6);
+      return _finishNumber([for (var i = 0; i < 5; i++) st << i], 2, true, r.nextInt(5), level);
+    } else {
+      step = pick(const [6, 7, 8, 9, 11, 12, 15, -3, -4, -6, -7]);
+      start = step > 0 ? range(1, 40) : range(-step * 4 + 1, -step * 4 + 40);
     }
     final terms = [for (var i = 0; i < 5; i++) start + i * step];
-    final blank = level == 0 ? 4 : r.nextInt(5);
+    return _finishNumber(terms, step, false, level == 0 ? 4 : r.nextInt(5), level);
+  }
+
+  NumberPuzzle _finishNumber(List<int> terms, int step, bool mul, int blank, int level) {
     final ans = terms[blank];
     final n = level == 0 ? 3 : 4;
     final opts = <int>[ans];
-    for (final c in shuffled([ans + 1, ans - 1, ans + step, ans - step, ans + 2, ans - 2, ans + 10, ans - 10])) {
+    final cands = mul
+        ? [ans + 1, ans - 1, ans + 2, ans * 2, ans ~/ 2 + 1, ans + terms[0]]
+        : [ans + 1, ans - 1, ans + step, ans - step, ans + 2, ans - 2, ans + 10, ans - 10];
+    for (final c in shuffled(cands)) {
       if (opts.length >= n) break;
       if (c >= 0 && !opts.contains(c) && !terms.contains(c)) opts.add(c);
     }
@@ -105,6 +123,7 @@ class Gen {
     }
     final options = shuffled(opts);
     return NumberPuzzle(
+      mul: mul,
       step: step,
       seq: [for (var i = 0; i < 5; i++) i == blank ? null : terms[i]],
       blank: blank,
@@ -118,11 +137,11 @@ class Gen {
     while (true) {
       final group = pick(kCategories);
       final others = kCategories
-          .where((c) => c.id != group.id && (level == 2 ? c.family == group.family : c.family != group.family))
+          .where((c) => c.id != group.id && (level >= 2 ? c.family == group.family : c.family != group.family))
           .toList();
       if (others.isEmpty) continue; // no sibling category at hard level
       final oddCat = pick(others);
-      final members = shuffled(group.items).take(level == 0 ? 3 : 4).toList();
+      final members = shuffled(group.items).take(const [3, 4, 4, 5][level]).toList();
       final oddItem = pick(oddCat.items);
       final items = shuffled([...members, oddItem]);
       return OddPuzzle(items: items, answer: items.indexOf(oddItem), group: group, odd: oddCat);
@@ -134,6 +153,7 @@ class Gen {
     [0.35, 0.65, 1.0],
     [0.3, 0.5, 0.75, 1.0],
     [0.3, 0.45, 0.6, 0.8, 1.0],
+    [0.25, 0.38, 0.5, 0.63, 0.8, 1.0],
   ];
 
   SizePuzzle size(int level) {
@@ -160,7 +180,7 @@ class Gen {
   }
 
   // ---------- 5. maze ----------
-  static const mazeSizes = [4, 5, 7];
+  static const mazeSizes = [4, 5, 7, 9];
 
   MazePuzzle maze(int level, {int? size}) {
     final n = size ?? mazeSizes[level];
@@ -189,7 +209,7 @@ class Gen {
   }
 
   // ---------- 6. grid (mini sudoku with shapes) ----------
-  static const gridCfg = [(3, false, 3), (4, false, 6), (4, true, 9)];
+  static const gridCfg = [(3, false, 3), (4, false, 6), (4, true, 9), (4, true, 11)];
 
   GridPuzzle grid(int level) {
     final (n, boxes, blanks) = gridCfg[level];
@@ -232,7 +252,107 @@ class Gen {
     );
   }
 
+  // ---------- 7. turn the picture ----------
+  TurnPuzzle turn(int level) {
+    final k = const [3, 4, 5, 6][level];
+    List<int> randomCells() => (shuffled(List.generate(9, (i) => i)).take(k).toList()..sort());
+    late List<int> target;
+    do {
+      target = randomCells();
+    } while (allTransforms(target).map(cellsKey).toSet().length != 8);
+    final answer = level == 0 ? target : rotations(target)[range(1, 3)];
+    final banned = allTransforms(target).map(cellsKey).toSet();
+    final opts = <List<int>>[answer];
+    if (level >= 2) opts.add(rotations(mirrorCells(target))[range(0, 3)]); // the mirror trap
+    var guard = 0;
+    while (opts.length < const [3, 4, 4, 5][level] && guard++ < 500) {
+      final c = randomCells();
+      final key = cellsKey(c);
+      if (banned.contains(key) || opts.any((o) => cellsKey(o) == key)) continue;
+      opts.add(c);
+    }
+    final options = shuffled(opts);
+    return TurnPuzzle(
+      target: target,
+      color: pick(kColors).id,
+      options: options,
+      answer: options.indexWhere((o) => cellsKey(o) == cellsKey(answer)),
+      turned: level > 0,
+    );
+  }
+
+  // ---------- 8. count ----------
+  List<int> _numberOptions(int ans, int n, int min) {
+    final opts = <int>[ans];
+    for (final c in shuffled([ans + 1, ans - 1, ans + 2, ans - 2, ans + 3])) {
+      if (opts.length >= n) break;
+      if (c >= min && !opts.contains(c)) opts.add(c);
+    }
+    var x = ans + 4;
+    while (opts.length < n) {
+      if (!opts.contains(x)) opts.add(x);
+      x++;
+    }
+    return shuffled(opts);
+  }
+
+  CountPuzzle count(int level) {
+    if (level == 0) {
+      final item = pick(pick(kCategories).items);
+      final n = range(2, 6);
+      final options = _numberOptions(n, 3, 1);
+      final t = Thing.emoji(item.emoji);
+      return CountPuzzle(diff: false, items: List.filled(n, t), target: t, options: options, answer: options.indexOf(n));
+    }
+    if (level == 1) {
+      final target = Token(pick(kShapes).id, pick(kColors).id);
+      final n = range(3, 8), total = range(max(9, n + 3), 12);
+      final items = <Thing>[for (var i = 0; i < n; i++) Thing.token(target)];
+      while (items.length < total) {
+        final t = r.nextBool() ? Token(target.shape, pick(kColors).id) : Token(pick(kShapes).id, target.color);
+        if (t != target) items.add(Thing.token(t));
+      }
+      final options = _numberOptions(n, 4, 1);
+      return CountPuzzle(diff: false, items: shuffled(items), target: Thing.token(target), options: options, answer: options.indexOf(n));
+    }
+    final shapes = shuffled(kShapes), colors = shuffled(kColors);
+    final a = Token(shapes[0].id, colors[0].id), b = Token(shapes[1].id, colors[1].id);
+    final cap = level == 3 ? 16 : 12;
+    final na = level == 3 ? range(6, 10) : range(4, 8);
+    final nb = range(1, min(na - 1, cap - na));
+    final extra = level == 3 ? min(3, cap - na - nb) : 0; // look-alikes: a's shape in b's colour
+    final items = shuffled(<Thing>[
+      for (var i = 0; i < na; i++) Thing.token(a),
+      for (var i = 0; i < nb; i++) Thing.token(b),
+      for (var i = 0; i < extra; i++) Thing.token(Token(a.shape, b.color)),
+    ]);
+    final options = _numberOptions(na - nb, 4, 0);
+    return CountPuzzle(
+        diff: true, items: items, target: Thing.token(a), other: Thing.token(b), options: options, answer: options.indexOf(na - nb));
+  }
+
+  // ---------- 9. balance scale ----------
+  BalancePuzzle balance(int level) {
+    final k = level + 2;
+    final shapes = shuffled(kShapes), colors = shuffled(kColors);
+    final items = [for (var i = 0; i < k; i++) Token(shapes[i].id, colors[i].id)];
+    final rank = shuffled(List.generate(k, (i) => i)); // rank[item], 0 = heaviest
+    final byRank = List.generate(k, (i) => i)..sort((x, y) => rank[x] - rank[y]);
+    final scales = shuffled([for (var i = 0; i + 1 < k; i++) Scale(byRank[i], byRank[i + 1], r.nextBool())]);
+    final ask = level == 0
+        ? BalanceAsk.heavier
+        : level == 1
+            ? BalanceAsk.heaviest
+            : (r.nextBool() ? BalanceAsk.heaviest : BalanceAsk.lightest);
+    final ansItem = ask == BalanceAsk.lightest ? byRank.last : byRank.first;
+    final options = shuffled(List.generate(k, (i) => i));
+    return BalancePuzzle(items: items, scales: scales, ask: ask, options: options, answer: options.indexOf(ansItem), rank: rank);
+  }
+
   Puzzle make(World w, int level) => switch (w) {
+        World.turn => turn(level),
+        World.count => count(level),
+        World.balance => balance(level),
         World.pattern => pattern(level),
         World.number => number(level),
         World.odd => odd(level),
@@ -243,6 +363,26 @@ class Gen {
 }
 
 // ---------- helpers shared with tests ----------
+List<int> rot90(List<int> cells) => (cells.map((i) => (i % 3) * 3 + (2 - i ~/ 3)).toList()..sort());
+List<int> mirrorCells(List<int> cells) => (cells.map((i) => (i ~/ 3) * 3 + (2 - i % 3)).toList()..sort());
+String cellsKey(List<int> cells) => (List.of(cells)..sort()).join(',');
+List<List<int>> rotations(List<int> cells) {
+  final out = [List.of(cells)..sort()];
+  for (var i = 0; i < 3; i++) {
+    out.add(rot90(out.last));
+  }
+  return out;
+}
+
+List<List<int>> allTransforms(List<int> cells) => [...rotations(cells), ...rotations(mirrorCells(cells))];
+
+// ---------- Brain Sprint ----------
+const kSprintSeconds = 60;
+const kSprintWorlds = [World.pattern, World.number, World.odd, World.size, World.turn, World.count, World.balance];
+int sprintLevel(int correct) => min(3, correct ~/ 4);
+Puzzle makeSprintPuzzle(int correct, Gen g) => g.make(g.pick(kSprintWorlds), sprintLevel(correct));
+int sprintPoints(int combo) => 10 + 5 * min(combo - 1, 4);
+
 bool fits(List<int?> g, int n, bool boxes, int idx, int v) {
   final x = idx % n, y = idx ~/ n;
   for (var i = 0; i < n; i++) {
@@ -349,6 +489,9 @@ String puzzleKey(Puzzle p) => switch (p) {
       SizePuzzle q => 's${q.token}${q.items}${q.ascending}',
       MazePuzzle q => 'm${q.walls}',
       GridPuzzle q => 'g${q.puzzle}${q.symbols}',
+      TurnPuzzle q => 't${q.target}${q.options}',
+      CountPuzzle q => 'c${q.items.map((t) => t.key)}${q.options}',
+      BalancePuzzle q => 'b${q.items}${q.rank}${q.ask}',
     };
 
 int starsFor(int mistakes) => mistakes == 0 ? 3 : (mistakes <= 2 ? 2 : 1);
