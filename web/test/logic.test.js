@@ -185,3 +185,13 @@ test('sprint: gets harder, points grow with combos', () => {
   const r = L.rng(9);
   for (let c = 0; c < 30; c++) { const p = L.makeSprintPuzzle(c, r); assert.ok(L.SPRINT_WORLDS.includes(p.type === 'number' ? 'number' : p.type)); }
 });
+
+test('maze hint: following the hint always reaches the lamp', () => {
+  for (const lvl of [0, 1, 2, 3]) for (const s of SEEDS.slice(0, 40)) {
+    const m = L.makeMaze(lvl, L.rng(s));
+    let x = 0, y = 0, steps = 0;
+    const D = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
+    while (!(x === m.n - 1 && y === m.n - 1)) { const d = L.mazeNextDir(m, x, y); assert.ok(L.canMove(m, x, y, d)); x += D[d][0]; y += D[d][1]; steps++; }
+    assert.strictEqual(steps, L.solveMaze(m));
+  }
+});

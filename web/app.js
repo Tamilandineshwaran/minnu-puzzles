@@ -57,6 +57,14 @@ const T = {
   daily: ['இன்றைய புதிர் கலவை', "Today's puzzle mix"],
   dailySub: ['5 புதிய புதிர்கள்', '5 new puzzles'],
   sprint: ['மூளை ஓட்டம்', 'Brain Sprint'],
+  demoMsg: ['கை காட்டும் இடத்தில் தொடு!', 'Watch the hand and tap where it points!'],
+  yourTurn: ['அருமை! இப்போது நீ முயற்சி செய்!', 'Great! Now you try!'],
+  skip: ['தவிர்', 'Skip'],
+  hintFade: ['ஒன்றை நீக்கினேன். மீண்டும் பார்!', 'I took one away. Look again!'],
+  hintHand: ['கை காட்டும் இடத்தைப் பார்!', 'Look where the hand points!'],
+  readAloud: ['குரலில் படித்துக் காட்டு', 'Read questions aloud'],
+  noVoice: ['இந்தச் சாதனத்தில் இந்த மொழிக்குக் குரல் இல்லை', 'This device has no voice for this language'],
+  replayDemos: ['வழிகாட்டும் முதல் புதிர்களை மீண்டும் காட்டு', 'Show the guided first puzzles again'],
   sprintSub: ['60 விநாடிகள்', '60 seconds'],
   best: ['சிறந்தது', 'Best'],
   score: ['புள்ளிகள்', 'Score'],
@@ -92,13 +100,14 @@ const S = {
   stickers: saved.stickers || [], days: saved.days || [], dailyDone: saved.dailyDone || '',
   breakMins: saved.breakMins === undefined ? 15 : saved.breakMins, sessionStart: Date.now(), lastBreak: Date.now(),
   sprintBest: saved.sprintBest || 0,
+  voice: saved.voice !== false, seen: saved.seen || {},
 };
 const hot = window.claude && window.claude.hot;
 function persist() {
-  const data = { lang: S.lang ? 'en' : 'ta', sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest };
+  const data = { lang: S.lang ? 'en' : 'ta', sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen };
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage may be blocked */ }
 }
-if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest }));
+if (hot) hot.snapshot(() => ({ lang: S.lang, sound: S.sound, stars: S.stars, stickers: S.stickers, days: S.days, dailyDone: S.dailyDone, breakMins: S.breakMins, sprintBest: S.sprintBest, voice: S.voice, seen: S.seen }));
 const tx = (pair) => pair[S.lang];
 const starsOf = (w, l) => (S.stars[w] && S.stars[w][l]) || 0;
 const unlocked = (w, l) => l === 0 || starsOf(w, l - 1) > 0;
@@ -246,7 +255,8 @@ function voiceFor(lang) {
   const vs = speechSynthesis.getVoices();
   return vs.find((v) => v.lang.toLowerCase().startsWith(lang) && v.localService) || vs.find((v) => v.lang.toLowerCase().startsWith(lang)) || null;
 }
-function say(text) {
+function say(text, force) {
+  if (!S.voice && !force) return false;
   const v = voiceFor(S.lang ? 'en' : 'ta');
   if (!v) return false;
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.9; speechSynthesis.speak(u); return true; } catch (e) { return false; }
@@ -322,9 +332,15 @@ function worlds() {
 }
 
 let R = null; // current round
-function startRound(world, level) {
+function startRound(world, level, skipDemo) {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-  R = { world, level, puzzles: L.makeRound(world, level, seed), i: 0, mistakes: 0, combo: 0, local: {} };
+  if (!skipDemo && !S.seen[world]) {
+    // first visit: one easy puzzle where a hand shows every tap
+    const demo = L.makeRound(world, 0, seed)[0];
+    R = { world, level, demo: true, puzzles: [demo], i: 0, mistakes: 0, combo: 0, local: { guide: true } };
+  } else {
+    R = { world, level, puzzles: L.makeRound(world, level, seed), i: 0, mistakes: 0, combo: 0, local: {} };
+  }
   go('play');
 }
 function startSprint() {
@@ -355,21 +371,69 @@ function header(ask) {
   }
   return `<div class="bar"><div class="dots">${R.puzzles.map((_, i) => `<i class="${i < R.i ? 'on' : ''}"></i>`).join('')}</div>
     <span class="combo ${R.combo >= 2 ? '' : 'hide'}" id="combo">✨ x${R.combo}</span>
-    <button class="pill" id="speak" ${voiceFor(S.lang ? 'en' : 'ta') ? '' : 'disabled title="No voice on this device"'}>${esc(tx(T.speak))}</button></div>
+    ${R.demo ? `<button class="pill" id="skipdemo">${esc(tx(T.skip))}</button>` : ''}
+    <button class="pill" id="speak" ${voiceFor(S.lang ? 'en' : 'ta') ? '' : 'disabled title="No voice on this device"'}>🔊 ${esc(tx(T.speak))}</button></div>
     <div class="panel"><p class="prompt">${esc(tx(ask))}</p><div style="height:12px"></div><div id="area"></div>
-    <div class="coach"><span id="mn">${minnu(64)}</span><div class="bubble" id="msg">${R.i + 1} / ${n}</div></div></div>`;
+    <div class="coach"><span id="mn">${minnu(64)}</span><div class="bubble" id="msg">${R.demo ? esc(tx(T.demoMsg)) : `${R.i + 1} / ${n}`}</div></div></div>`;
 }
-function coach(pair, mood) {
+function coach(pair, mood, quiet) {
   $('#msg').textContent = tx(pair);
+  if (!quiet) say(tx(pair));
   $('#mn').innerHTML = minnu(64, mood);
   const m = $('#mn'); m.classList.remove('hop'); void m.offsetWidth; if (mood === 'happy') m.classList.add('hop');
 }
+const PICK_TYPES = ['pattern', 'number', 'odd', 'turn', 'count', 'balance'];
 function wrong(el, pair = T.again) {
-  R.mistakes++; R.combo = 0; SFX.oops(); coach(pair, 'oops');
+  if (!R.demo) R.mistakes++;
+  R.combo = 0; SFX.oops();
   const c = $('#combo'); if (c) c.classList.add('hide');
   if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+  // hints: never leave a child stuck
+  const p = R.puzzles[R.i];
+  R.local.wrongs = (R.local.wrongs || 0) + 1;
+  if (PICK_TYPES.includes(p.type) && R.local.wrongs === 2) {
+    const n = p.type === 'odd' ? p.items.length : p.options.length;
+    R.local.faded = R.local.faded || [];
+    const cand = [...Array(n).keys()].filter((i) => i !== p.answer && !R.local.faded.includes(i));
+    if (cand.length > 1) { R.local.faded.push(cand[0]); pair = T.hintFade; }
+  } else if (R.local.wrongs >= (PICK_TYPES.includes(p.type) ? 3 : 2)) {
+    R.local.guide = true; pair = T.hintHand;
+  }
+  coach(pair, 'oops');
+  applyGuide();
+}
+
+// Where the next right tap is, for the guide hand.
+function guideTarget(p) {
+  if (PICK_TYPES.includes(p.type)) return `.opt[data-i="${p.answer}"]`;
+  if (p.type === 'size') return `.opt[data-i="${p.answer[R.local.next || 0]}"]`;
+  if (p.type === 'maze') { const [x, y] = R.local.pos || [0, 0]; return `.pad button[data-d="${L.mazeNextDir(p, x, y)}"]`; }
+  if (p.type === 'grid') return R.local.sel === undefined ? null : `.opts .opt[data-k="${p.solution[R.local.sel]}"]`;
+  return null;
+}
+function applyGuide() {
+  const area = $('#area');
+  if (!area || !R) return;
+  area.querySelectorAll('.hand').forEach((h) => h.remove());
+  area.querySelectorAll('.guide').forEach((g) => g.classList.remove('guide'));
+  (R.local.faded || []).forEach((i) => { const b = area.querySelector(`.opt[data-i="${i}"]`); if (b) { b.classList.add('faded'); b.disabled = true; } });
+  if (!R.local.guide || R.local.done) return;
+  const sel = guideTarget(R.puzzles[R.i]);
+  const t = sel && area.querySelector(sel);
+  if (!t) return;
+  t.classList.add('guide');
+  const h = document.createElement('span'); h.className = 'hand'; h.textContent = '👆'; h.setAttribute('aria-hidden', 'true');
+  t.appendChild(h);
 }
 function right(extra, el) {
+  if (R.demo) {
+    S.seen[R.world] = true; persist();
+    SFX.good(); burstAt(el);
+    coach(T.yourTurn, 'happy');
+    const round = R;
+    setTimeout(() => { if (R === round && S.view === 'play') startRound(R.world, R.level, true); }, 1600);
+    return;
+  }
   R.combo++;
   if (R.sprint) {
     R.correct++; R.score += L.sprintPoints(R.combo);
@@ -403,7 +467,9 @@ function drawPuzzle() {
   if (p.type === 'count') ask = p.mode === 'diff' ? T.ask.countDiff : T.ask.countOne;
   if (p.type === 'balance') ask = T.ask[p.ask];
   app.innerHTML = header(ask);
-  if ($('#speak')) $('#speak').onclick = () => say(tx(ask));
+  if ($('#speak')) $('#speak').onclick = () => say(tx(ask), true);
+  if ($('#skipdemo')) $('#skipdemo').onclick = () => { S.seen[R.world] = true; persist(); startRound(R.world, R.level, true); };
+  say(R.demo ? tx(T.demoMsg) + ' ' + tx(ask) : tx(ask));
   ({ pattern: drawSeq, number: drawSeq, odd: drawOdd, size: drawSize, maze: drawMaze, grid: drawGrid, turn: drawTurn, count: drawCount, balance: drawBalance })[p.type](p, $('#area'));
 }
 
@@ -474,7 +540,11 @@ function drawMaze(p, area) {
   const move = (d) => {
     if (R.local.done) return;
     const [x, y] = R.local.pos;
-    if (!L.canMove(p, x, y, d)) { SFX.oops(); coach(T.wall, 'oops'); return; }
+    if (!L.canMove(p, x, y, d)) {
+      SFX.oops(); R.local.bumps = (R.local.bumps || 0) + 1;
+      if (R.local.bumps >= 3) { R.local.guide = true; coach(T.hintHand, 'oops'); applyGuide(); } else coach(T.wall, 'oops', true);
+      return;
+    }
     const dx = { N: 0, E: 1, S: 0, W: -1 }[d], dy = { N: -1, E: 0, S: 1, W: 0 }[d];
     R.local.pos = [x + dx, y + dy];
     if (R.local.pos[0] === n - 1 && R.local.pos[1] === n - 1) { R.local.done = true; drawMaze(p, area); right(null, $('#mz')); }
@@ -557,6 +627,13 @@ function drawBalance(p, area) {
   pickOne(area, p.answer, (b) => right(null, b));
 }
 
+// Re-apply hints after any puzzle redraw.
+{
+  const wrapG = (f) => function (...a) { const out = f.apply(this, a); applyGuide(); return out; };
+  drawSeq = wrapG(drawSeq); drawOdd = wrapG(drawOdd); drawSize = wrapG(drawSize); drawMaze = wrapG(drawMaze);
+  drawGrid = wrapG(drawGrid); drawTurn = wrapG(drawTurn); drawCount = wrapG(drawCount); drawBalance = wrapG(drawBalance);
+}
+
 function finish() {
   if (S.view !== 'play') return;
   if (R.timer) { clearInterval(R.timer); R.timer = null; }
@@ -626,8 +703,14 @@ function parents() {
     <p>${esc(tx(T.daysPlayed))}: ${S.days.length} · ${esc(tx(T.stickers))}: ${S.stickers.length} / ${L.STICKERS.length} · ${esc(tx(T.sprint))} ${esc(tx(T.best))}: ${S.sprintBest}</p>
     <p><b>${esc(tx(T.breakSetting))}</b></p>
     <div class="row" style="justify-content:flex-start">${[0, 10, 15, 20].map((m) => `<button class="pill brk" data-m="${m}" aria-pressed="${S.breakMins === m}" style="color:inherit;background:${S.breakMins === m ? 'var(--glow)' : 'var(--cell)'}">${m ? m + ' ' + esc(tx(T.mins)) : esc(tx(T.off))}</button>`).join('')}</div>
+    <div class="row" style="justify-content:flex-start">
+      <button class="pill" id="voicebtn" aria-pressed="${S.voice}" style="color:inherit;background:${S.voice ? 'var(--glow)' : 'var(--cell)'}">🔊 ${esc(tx(T.readAloud))}</button>
+      <button class="pill" id="demosbtn" style="color:inherit;background:var(--cell)">👆 ${esc(tx(T.replayDemos))}</button></div>
+    ${voiceFor(S.lang ? 'en' : 'ta') ? '' : `<p class="note">${esc(tx(T.noVoice))}</p>`}
     <p class="note">${esc(tx(T.privacy))}</p>
     <button class="ghost" id="rst">${esc(tx(T.reset))}</button> <span id="rsm" class="note"></span></div>`;
+  $('#voicebtn').onclick = () => { S.voice = !S.voice; persist(); render(); };
+  $('#demosbtn').onclick = () => { S.seen = {}; persist(); $('#demosbtn').textContent = '✓ ' + tx(T.replayDemos); };
   app.querySelectorAll('.brk').forEach((b) => { b.onclick = () => { S.breakMins = +b.dataset.m; persist(); render(); }; });
   $('#rst').onclick = () => { S.stars = {}; S.stickers = []; S.days = []; S.dailyDone = ''; S.sprintBest = 0; persist(); render(); $('#rsm').textContent = tx(T.resetDone); };
 }
@@ -638,7 +721,7 @@ $('#back').onclick = () => { window.onkeydown = null; if ((S.view === 'play' || 
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (S.view === 'play') { const b = $('#speak'); if (b) b.disabled = !voiceFor(S.lang ? 'en' : 'ta'); } };
 window.__minnuRound = () => R; // used by the smoke test
 const boot = (d) => {
-  if (d && d.stars) { S.stars = d.stars; S.lang = d.lang || 0; S.sound = d.sound !== false; S.stickers = d.stickers || S.stickers; S.days = d.days || S.days; S.dailyDone = d.dailyDone || S.dailyDone; if (d.breakMins !== undefined) S.breakMins = d.breakMins; if (d.sprintBest) S.sprintBest = d.sprintBest; }
+  if (d && d.stars) { S.stars = d.stars; S.lang = d.lang || 0; S.sound = d.sound !== false; S.stickers = d.stickers || S.stickers; S.days = d.days || S.days; S.dailyDone = d.dailyDone || S.dailyDone; if (d.breakMins !== undefined) S.breakMins = d.breakMins; if (d.sprintBest) S.sprintBest = d.sprintBest; if (d.seen) S.seen = d.seen; if (d.voice === false) S.voice = false; }
   setLang(S.lang);
 };
 if (hot) hot.ready(boot); else boot({});

@@ -13,6 +13,7 @@ import 'common.dart';
 import 'confetti.dart';
 import 'result_screen.dart';
 import 'sfx.dart';
+import 'voice.dart';
 import 'theme.dart';
 
 /// Plays one round (3 or 5 puzzles) of one world at one level.
@@ -33,9 +34,16 @@ class _PlayScreenState extends State<PlayScreen> {
   int index = 0, mistakes = 0, combo = 0, hops = 0;
   Bi coach = Str.hello;
   bool oops = false;
+  bool demo = false; // first visit: one guided easy puzzle
+  // hints for the current puzzle
+  int wrongs = 0, bumps = 0;
+  bool guide = false;
+  final Set<int> faded = {};
   Timer? _timer;
   final _rand = Random();
   final _confetti = GlobalKey<ConfettiLayerState>();
+
+  int get _seed => widget.seed ?? DateTime.now().microsecondsSinceEpoch & 0x7fffffff;
 
   @override
   void didChangeDependencies() {
@@ -45,22 +53,64 @@ class _PlayScreenState extends State<PlayScreen> {
     if (widget.world == null) {
       level = dailyLevel(s.totalStars);
       puzzles = makeDaily(s.today, level);
+    } else if (!s.seenDemo(widget.world!)) {
+      level = widget.level;
+      demo = true;
+      guide = true;
+      puzzles = [makeRound(widget.world!, 0, _seed).first];
     } else {
       level = widget.level;
-      puzzles = makeRound(widget.world!, level, widget.seed ?? DateTime.now().microsecondsSinceEpoch & 0x7fffffff);
+      puzzles = makeRound(widget.world!, level, _seed);
     }
-    coach = ('${index + 1} / ${puzzles.length}', '${index + 1} / ${puzzles.length}');
+    coach = demo ? Str.demoMsg : _counter();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _readQuestion());
+  }
+
+  Bi _counter() => ('${index + 1} / ${puzzles.length}', '${index + 1} / ${puzzles.length}');
+
+  void _say(Bi text) {
+    final s = AppScope.of(context);
+    Voice.say(s.t(text), english: s.english, on: s.readAloud);
+  }
+
+  void _readQuestion() {
+    if (!mounted) return;
+    final q = Str.ask(puzzles[index]);
+    _say(demo ? (Str.demoMsg.$1 + ' ' + q.$1, Str.demoMsg.$2 + ' ' + q.$2) : q);
+  }
+
+  void _resetHints() {
+    wrongs = 0;
+    bumps = 0;
+    guide = demo;
+    faded.clear();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    Voice.stop();
     super.dispose();
   }
 
   void _wrong([Bi msg = Str.again]) {
     Sfx.oops(AppScope.of(context).sound);
-    mistakes++;
+    if (!demo) mistakes++;
+    wrongs++;
+    final p = puzzles[index];
+    final pick = p is PatternPuzzle || p is NumberPuzzle || p is OddPuzzle || p is TurnPuzzle || p is CountPuzzle || p is BalancePuzzle;
+    if (pick && wrongs == 2) {
+      final n = optionCount(p);
+      final cand = [for (var i = 0; i < n; i++) if (i != answerOf(p) && !faded.contains(i)) i];
+      if (cand.length > 1) {
+        faded.add(cand.first);
+        msg = Str.hintFade;
+      }
+    } else if (wrongs >= (pick ? 3 : 2)) {
+      guide = true;
+      msg = Str.hintHand;
+    }
+    _say(msg);
     setState(() {
       combo = 0;
       coach = msg;
@@ -70,16 +120,51 @@ class _PlayScreenState extends State<PlayScreen> {
 
   void _bump() { // a maze wall: no mistake counted
     Sfx.oops(AppScope.of(context).sound);
+    bumps++;
+    if (bumps >= 3) guide = true;
     setState(() {
-      coach = Str.wall;
+      coach = bumps >= 3 ? Str.hintHand : Str.wall;
       oops = true;
     });
   }
 
-  void _step() => Sfx.step(AppScope.of(context).sound);
+  void _step() {
+    Sfx.step(AppScope.of(context).sound);
+    setState(() {}); // move the guide hand to the next step
+  }
+
+  void _skipDemo() {
+    AppScope.of(context).markDemoSeen(widget.world!);
+    _timer?.cancel();
+    setState(() {
+      demo = false;
+      puzzles = makeRound(widget.world!, level, _seed);
+      index = 0;
+      mistakes = 0;
+      combo = 0;
+      _resetHints();
+      coach = _counter();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _readQuestion());
+  }
 
   void _right([Bi? extra]) {
     final s = AppScope.of(context);
+    if (demo) {
+      s.markDemoSeen(widget.world!);
+      Sfx.good(s.sound);
+      _confetti.currentState?.burst(count: 26);
+      _say(Str.yourTurn);
+      setState(() {
+        coach = Str.yourTurn;
+        oops = false;
+        hops++;
+      });
+      _timer = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted) _skipDemo();
+      });
+      return;
+    }
     combo++;
     hops++;
     var msg = extra ?? Str.good[_rand.nextInt(Str.good.length)];
@@ -92,6 +177,7 @@ class _PlayScreenState extends State<PlayScreen> {
       Sfx.good(s.sound);
       _confetti.currentState?.burst(count: 26);
     }
+    if (extra != null) _say(extra);
     setState(() {
       coach = msg;
       oops = false;
@@ -106,9 +192,11 @@ class _PlayScreenState extends State<PlayScreen> {
       } else {
         setState(() {
           index++;
-          coach = ('${index + 1} / ${puzzles.length}', '${index + 1} / ${puzzles.length}');
+          _resetHints();
+          coach = _counter();
           oops = false;
         });
+        WidgetsBinding.instance.addPostFrameCallback((_) => _readQuestion());
       }
     });
   }
@@ -118,8 +206,14 @@ class _PlayScreenState extends State<PlayScreen> {
     final s = AppScope.of(context);
     final p = puzzles[index];
     final ask = Str.ask(p);
-    final body = puzzleView(p, index,
-        onRight: _right, onWrong: _wrong, onStep: _step, onBump: _bump, onHint: () => setState(() => coach = Str.pickCell));
+    final body = puzzleView(p, demo ? 1000 + index : index, // fresh widgets after the guided puzzle
+        guide: guide,
+        faded: faded,
+        onRight: _right,
+        onWrong: _wrong,
+        onStep: _step,
+        onBump: _bump,
+        onHint: () => setState(() => coach = Str.pickCell));
     return Scaffold(
       backgroundColor: worldColor(widget.world),
       body: ConfettiLayer(
@@ -151,6 +245,19 @@ class _PlayScreenState extends State<PlayScreen> {
                     child: Text('✨ x$combo', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFF3A2A00))),
                   ),
                 ),
+                if (demo)
+                  TextButton(
+                    key: const Key('skip-demo'),
+                    style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(48, 48)),
+                    onPressed: _skipDemo,
+                    child: Text(s.t(Str.skip)),
+                  ),
+                IconButton(
+                  key: const Key('listen'),
+                  tooltip: s.t(Str.listen),
+                  onPressed: () => Voice.say(s.t(ask), english: s.english, on: true),
+                  icon: const Icon(Icons.volume_up_rounded, color: Colors.white),
+                ),
               ]),
             ),
             Panel(
@@ -169,26 +276,105 @@ class _PlayScreenState extends State<PlayScreen> {
   }
 }
 
+int optionCount(Puzzle p) => switch (p) {
+      PatternPuzzle q => q.options.length,
+      NumberPuzzle q => q.options.length,
+      OddPuzzle q => q.items.length,
+      TurnPuzzle q => q.options.length,
+      CountPuzzle q => q.options.length,
+      BalancePuzzle q => q.options.length,
+      _ => 0,
+    };
+
+int answerOf(Puzzle p) => switch (p) {
+      PatternPuzzle q => q.answer,
+      NumberPuzzle q => q.answer,
+      OddPuzzle q => q.answer,
+      TurnPuzzle q => q.answer,
+      CountPuzzle q => q.answer,
+      BalancePuzzle q => q.answer,
+      _ => -1,
+    };
+
+/// A bouncing hand that shows where to tap, with a glow round the target.
+class Guided extends StatelessWidget {
+  const Guided({super.key, required this.on, required this.child});
+  final bool on;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (!on) return child;
+    final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return Stack(clipBehavior: Clip.none, children: [
+      DecoratedBox(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kGlow, blurRadius: 16, spreadRadius: 4)]),
+        child: child,
+      ),
+      Positioned(
+        right: -10,
+        bottom: -22,
+        child: IgnorePointer(
+          child: _BouncingHand(still: still, key: const Key('guide-hand')),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _BouncingHand extends StatefulWidget {
+  const _BouncingHand({super.key, required this.still});
+  final bool still;
+  @override
+  State<_BouncingHand> createState() => _BouncingHandState();
+}
+
+class _BouncingHandState extends State<_BouncingHand> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.still) c.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: c,
+        builder: (_, child) => Transform.translate(offset: Offset(-6 * c.value, -10 * c.value), child: child),
+        child: const Text('👆', style: TextStyle(fontSize: 38)),
+      );
+}
+
 typedef RightFn = void Function([Bi? extra]);
 typedef WrongFn = void Function([Bi msg]);
 
 /// The widget that plays one puzzle. Shared by rounds, today's mix and Brain Sprint.
 Widget puzzleView(Puzzle p, int index,
-        {required RightFn onRight,
+        {bool guide = false,
+        Set<int> faded = const {},
+        required RightFn onRight,
         required WrongFn onWrong,
         required VoidCallback onStep,
         required VoidCallback onBump,
         required VoidCallback onHint}) =>
     switch (p) {
-      PatternPuzzle() || NumberPuzzle() || OddPuzzle() => ChoiceView(key: ValueKey(index), puzzle: p, onRight: onRight, onWrong: onWrong),
-      SizePuzzle q => SizeView(key: ValueKey(index), puzzle: q, onRight: onRight, onWrong: onWrong, onStep: onStep),
-      MazePuzzle q => MazeView(key: ValueKey(index), puzzle: q, onRight: onRight, onBump: onBump, onStep: onStep),
-      GridPuzzle q => GridPuzzleView(key: ValueKey(index), puzzle: q, onRight: onRight, onWrong: onWrong, onStep: onStep, onHint: onHint),
+      PatternPuzzle() || NumberPuzzle() || OddPuzzle() =>
+        ChoiceView(key: ValueKey(index), puzzle: p, guide: guide, faded: faded, onRight: onRight, onWrong: onWrong),
+      SizePuzzle q => SizeView(key: ValueKey(index), puzzle: q, guide: guide, onRight: onRight, onWrong: onWrong, onStep: onStep),
+      MazePuzzle q => MazeView(key: ValueKey(index), puzzle: q, guide: guide, onRight: onRight, onBump: onBump, onStep: onStep),
+      GridPuzzle q => GridPuzzleView(key: ValueKey(index), puzzle: q, guide: guide, onRight: onRight, onWrong: onWrong, onStep: onStep, onHint: onHint),
       TurnPuzzle q => PickOneView(
           key: ValueKey(index),
           header: Center(child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(border: Border.all(color: kGlow, width: 3), borderRadius: BorderRadius.circular(16)), child: TurnPicture(q.target, q.color, size: 110))),
           options: [for (final o in q.options) TurnPicture(o, q.color, size: 70)],
           answer: q.answer,
+          guide: guide,
+          faded: faded,
           onRight: onRight,
           onWrong: onWrong),
       CountPuzzle q => PickOneView(
@@ -196,6 +382,8 @@ Widget puzzleView(Puzzle p, int index,
           header: CountHeader(q),
           options: [for (final o in q.options) Text('$o', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800))],
           answer: q.answer,
+          guide: guide,
+          faded: faded,
           onRight: onRight,
           onWrong: onWrong),
       BalancePuzzle q => PickOneView(
@@ -211,13 +399,18 @@ Widget puzzleView(Puzzle p, int index,
           ]),
           options: [for (final i in q.options) ShapeView(q.items[i], size: 64)],
           answer: q.answer,
+          guide: guide,
+          faded: faded,
           onRight: onRight,
           onWrong: onWrong),
     };
 
 /// Pick one answer from a row of buttons, under an optional picture.
 class PickOneView extends StatefulWidget {
-  const PickOneView({super.key, this.header, required this.options, required this.answer, required this.onRight, required this.onWrong});
+  const PickOneView(
+      {super.key, this.header, required this.options, required this.answer, required this.onRight, required this.onWrong, this.guide = false, this.faded = const {}});
+  final bool guide;
+  final Set<int> faded;
   final Widget? header;
   final List<Widget> options;
   final int answer;
@@ -235,11 +428,15 @@ class _PickOneViewState extends State<PickOneView> {
         if (widget.header != null) ...[widget.header!, const SizedBox(height: 16)],
         Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [
           for (var i = 0; i < widget.options.length; i++)
-            InkWell(
+            Guided(
+              on: widget.guide && !done && i == widget.answer,
+              child: Opacity(
+              opacity: widget.faded.contains(i) ? .2 : 1,
+              child: InkWell(
               key: Key('opt-$i'),
               borderRadius: BorderRadius.circular(16),
               onTap: () {
-                if (done) return;
+                if (done || widget.faded.contains(i)) return;
                 if (i == widget.answer) {
                   setState(() => done = true);
                   widget.onRight();
@@ -257,7 +454,7 @@ class _PickOneViewState extends State<PickOneView> {
                     width: 3, border: done && i == widget.answer ? const Color(0xFF2A9D5C) : (wrongPick == i ? kCoral : null)),
                 child: widget.options[i],
               ),
-            ),
+            ))),
         ]),
       ]);
 }
@@ -302,7 +499,9 @@ BoxDecoration _cellDeco(BuildContext context, {Color? border, double width = 2, 
 
 /// Patterns, number sequences and odd one out: pick one answer.
 class ChoiceView extends StatefulWidget {
-  const ChoiceView({super.key, required this.puzzle, required this.onRight, required this.onWrong});
+  const ChoiceView({super.key, required this.puzzle, required this.onRight, required this.onWrong, this.guide = false, this.faded = const {}});
+  final bool guide;
+  final Set<int> faded;
   final Puzzle puzzle;
   final RightFn onRight;
   final WrongFn onWrong;
@@ -351,11 +550,15 @@ class _ChoiceViewState extends State<ChoiceView> {
       const SizedBox(height: 18),
       Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [
         for (var i = 0; i < options.length; i++)
-          InkWell(
+          Guided(
+            on: widget.guide && !done && i == answer,
+            child: Opacity(
+            opacity: widget.faded.contains(i) ? .2 : 1,
+            child: InkWell(
             key: Key('opt-$i'),
             borderRadius: BorderRadius.circular(16),
             onTap: () {
-              if (done) return;
+              if (done || widget.faded.contains(i)) return;
               if (i == answer) {
                 setState(() => done = true);
                 widget.onRight(p is OddPuzzle ? Str.oddExplain(p) : null);
@@ -380,7 +583,7 @@ class _ChoiceViewState extends State<ChoiceView> {
                 final o => _cell(o, 64),
               },
             ),
-          ),
+          ))),
       ]),
     ]);
   }
@@ -388,7 +591,8 @@ class _ChoiceViewState extends State<ChoiceView> {
 
 /// Tap shapes in size order.
 class SizeView extends StatefulWidget {
-  const SizeView({super.key, required this.puzzle, required this.onRight, required this.onWrong, required this.onStep});
+  const SizeView({super.key, required this.puzzle, required this.onRight, required this.onWrong, required this.onStep, this.guide = false});
+  final bool guide;
   final SizePuzzle puzzle;
   final RightFn onRight;
   final WrongFn onWrong;
@@ -407,7 +611,9 @@ class _SizeViewState extends State<SizeView> {
         Builder(builder: (context) {
           final pos = p.answer.indexOf(i);
           final tapped = pos < next;
-          return InkWell(
+          return Guided(
+            on: widget.guide && next < p.answer.length && p.answer[next] == i,
+            child: InkWell(
             key: Key('size-$i'),
             borderRadius: BorderRadius.circular(16),
             onTap: () {
@@ -433,7 +639,7 @@ class _SizeViewState extends State<SizeView> {
                   Positioned(top: 2, right: 8, child: Text('${pos + 1}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
               ]),
             ),
-          );
+          ));
         }),
     ]);
   }
@@ -441,7 +647,8 @@ class _SizeViewState extends State<SizeView> {
 
 /// Move Minnu to the lamp with arrow buttons or swipes.
 class MazeView extends StatefulWidget {
-  const MazeView({super.key, required this.puzzle, required this.onRight, required this.onBump, required this.onStep});
+  const MazeView({super.key, required this.puzzle, required this.onRight, required this.onBump, required this.onStep, this.guide = false});
+  final bool guide;
   final MazePuzzle puzzle;
   final RightFn onRight;
   final VoidCallback onBump, onStep;
@@ -533,19 +740,23 @@ class _MazeViewState extends State<MazeView> {
 
   Widget _arrow(Dir d, IconData icon) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: IconButton.filled(
+        child: Guided(
+          on: widget.guide && !done && mazeNextDir(widget.puzzle, x, y) == d,
+          child: IconButton.filled(
           key: Key('dir-${d.name}'),
           style: IconButton.styleFrom(backgroundColor: kSea, minimumSize: const Size(60, 56)),
           onPressed: () => move(d),
           icon: Icon(icon, color: Colors.white, size: 30),
           tooltip: d.name,
-        ),
+        )),
       );
 }
 
 /// Mini sudoku with shapes: pick an empty square, then a shape.
 class GridPuzzleView extends StatefulWidget {
-  const GridPuzzleView({super.key, required this.puzzle, required this.onRight, required this.onWrong, required this.onHint, required this.onStep});
+  const GridPuzzleView(
+      {super.key, required this.puzzle, required this.onRight, required this.onWrong, required this.onHint, required this.onStep, this.guide = false});
+  final bool guide;
   final GridPuzzle puzzle;
   final RightFn onRight;
   final WrongFn onWrong;
@@ -631,7 +842,9 @@ class _GridPuzzleViewState extends State<GridPuzzleView> {
       const SizedBox(height: 12),
       Wrap(spacing: 12, alignment: WrapAlignment.center, children: [
         for (var k = 0; k < p.symbols.length; k++)
-          InkWell(
+          Guided(
+            on: widget.guide && !done && sel != null && p.solution[sel!] == k,
+            child: InkWell(
             key: Key('sym-$k'),
             borderRadius: BorderRadius.circular(16),
             onTap: () => place(k),
@@ -642,7 +855,7 @@ class _GridPuzzleViewState extends State<GridPuzzleView> {
               alignment: Alignment.center,
               child: ShapeView(p.symbols[k], size: 60, english: english),
             ),
-          ),
+          )),
       ]),
     ]);
   }

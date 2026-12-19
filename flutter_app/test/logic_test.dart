@@ -247,4 +247,21 @@ void main() {
       expect(p is MazePuzzle || p is GridPuzzle, isFalse);
     }
   });
+
+  test('maze hint: following it always reaches the lamp', () {
+    for (final lvl in [0, 1, 2, 3]) {
+      for (final s in seeds.take(40)) {
+        final m = Gen(s).maze(lvl);
+        var x = 0, y = 0, steps = 0;
+        while (!m.isGoal(x, y)) {
+          final d = mazeNextDir(m, x, y)!;
+          expect(m.canMove(x, y, d), isTrue);
+          x += d.dx;
+          y += d.dy;
+          steps++;
+        }
+        expect(steps, solveMaze(m));
+      }
+    }
+  });
 }

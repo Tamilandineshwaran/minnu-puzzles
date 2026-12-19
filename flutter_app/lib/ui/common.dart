@@ -74,14 +74,18 @@ class Panel extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   @override
-  Widget build(BuildContext context) => Container(
-        padding: padding,
+  Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(28),
           boxShadow: const [BoxShadow(color: kSeaDark, offset: Offset(0, 8))],
         ),
-        child: child,
+        // Material (not a coloured box) so taps show their ripple
+        child: Material(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(28),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(padding: padding, child: child),
+        ),
       );
 }
 

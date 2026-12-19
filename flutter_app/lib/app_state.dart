@@ -33,6 +33,8 @@ class AppState extends ChangeNotifier {
     dailyDone = _prefs.getString('dailyDone') ?? '';
     breakMins = _prefs.getInt('breakMins') ?? 15;
     sprintBest = _prefs.getInt('sprintBest') ?? 0;
+    readAloud = _prefs.getBool('readAloud') ?? true;
+    _seen = (_prefs.getStringList('seenDemo') ?? const []).toSet();
     lastBreak = now();
   }
 
@@ -46,6 +48,31 @@ class AppState extends ChangeNotifier {
   late String dailyDone;
   late int breakMins; // 0 = off
   late int sprintBest;
+  late bool readAloud;
+  late Set<String> _seen; // worlds whose guided first puzzle was shown
+
+  bool seenDemo(World w) => _seen.contains(w.name);
+  void markDemoSeen(World w) {
+    if (_seen.add(w.name)) _prefs.setStringList('seenDemo', _seen.toList());
+  }
+
+  void markAllDemosSeen() {
+    for (final w in World.values) {
+      markDemoSeen(w);
+    }
+  }
+
+  void resetDemos() {
+    _seen.clear();
+    _prefs.remove('seenDemo');
+    notifyListeners();
+  }
+
+  void toggleReadAloud() {
+    readAloud = !readAloud;
+    _prefs.setBool('readAloud', readAloud);
+    notifyListeners();
+  }
   late DateTime lastBreak;
 
   String t(Bi s) => english ? s.$2 : s.$1;

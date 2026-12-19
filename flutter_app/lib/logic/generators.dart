@@ -446,6 +446,33 @@ bool isValidGrid(List<int> g, int n, bool boxes) {
   return true;
 }
 
+/// First step on the shortest way from (x, y) to the lamp, for hints.
+Dir? mazeNextDir(MazePuzzle m, int x, int y) {
+  final n = m.n;
+  final prev = <int, (int, Dir)?>{y * n + x: null};
+  final q = <(int, int)>[(x, y)];
+  var head = 0;
+  while (head < q.length) {
+    final (cx, cy) = q[head++];
+    for (final d in Dir.values) {
+      if (!m.canMove(cx, cy, d)) continue;
+      final k = (cy + d.dy) * n + cx + d.dx;
+      if (!prev.containsKey(k)) {
+        prev[k] = (cy * n + cx, d);
+        q.add((cx + d.dx, cy + d.dy));
+      }
+    }
+  }
+  var k = n * n - 1;
+  Dir? first;
+  while (prev[k] != null) {
+    final (pk, d) = prev[k]!;
+    first = d;
+    k = pk;
+  }
+  return first;
+}
+
 /// Shortest path length from start to goal, or -1.
 int solveMaze(MazePuzzle m) {
   final n = m.n;

@@ -13,6 +13,7 @@ import 'package:minnu_puzzles/ui/play_screen.dart';
 import 'package:minnu_puzzles/ui/sfx.dart';
 import 'package:minnu_puzzles/ui/sprint_screen.dart';
 import 'package:minnu_puzzles/ui/sticker_screen.dart';
+import 'package:minnu_puzzles/ui/voice.dart';
 import 'package:minnu_puzzles/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,9 +21,12 @@ DateTime fakeNow = DateTime(2026, 12, 19, 17, 30);
 
 Future<AppState> freshState() async {
   Sfx.enabled = false; // no audio plugin in tests
+  Voice.enabled = false;
   fakeNow = DateTime(2026, 12, 19, 17, 30);
   SharedPreferences.setMockInitialValues({});
-  return AppState(await SharedPreferences.getInstance(), clock: () => fakeNow);
+  final s = AppState(await SharedPreferences.getInstance(), clock: () => fakeNow);
+  s.markAllDemosSeen(); // most tests skip the guided first puzzle
+  return s;
 }
 
 Future<void> solve(WidgetTester tester, Puzzle p) async {
@@ -269,6 +273,59 @@ void main() {
     expect(s.sprintBest, 130);
     expect(find.textContaining(Str.newBest.$1), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('first visit: a guided puzzle with a hand, then the real round', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    s.resetDemos();
+    const seed = 31;
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.balance, level: 0, seed: seed)));
+    expect(find.byKey(const Key('guide-hand')), findsOneWidget);
+    expect(find.text(Str.demoMsg.$1), findsOneWidget);
+    final demo = makeRound(World.balance, 0, seed).first as BalancePuzzle;
+    await tester.tap(find.byKey(Key('opt-${demo.answer}')));
+    await tester.pump(const Duration(milliseconds: 1700));
+    await tester.pumpAndSettle();
+    expect(s.seenDemo(World.balance), isTrue);
+    expect(find.byKey(const Key('guide-hand')), findsNothing);
+    expect(find.text('1 / 5'), findsOneWidget);
+    // the real round can be won and the demo did not cost stars
+    for (final p in makeRound(World.balance, 0, seed)) {
+      await solve(tester, p);
+    }
+    expect(s.stars(World.balance, 0), 3);
+  });
+
+  testWidgets('hints: 2 wrong taps fade a choice, 3 show the hand', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    const seed = 12;
+    final p = makeRound(World.count, 1, seed).first as CountPuzzle;
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.count, level: 1, seed: seed)));
+    final wrongs = [for (var i = 0; i < p.options.length; i++) if (i != p.answer) i];
+    await tester.tap(find.byKey(Key('opt-${wrongs[0]}')));
+    await tester.pump();
+    await tester.tap(find.byKey(Key('opt-${wrongs[1]}')));
+    await tester.pump();
+    expect(find.text(Str.hintFade.$1), findsOneWidget);
+    expect(find.byKey(const Key('guide-hand')), findsNothing);
+    await tester.tap(find.byKey(Key('opt-${wrongs[2]}')));
+    await tester.pump();
+    expect(find.byKey(const Key('guide-hand')), findsOneWidget);
+    expect(find.text(Str.hintHand.$1), findsOneWidget);
+  });
+
+  testWidgets('maze: bumping walls 3 times shows the way', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    const seed = 3;
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.maze, level: 0, seed: seed)));
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const Key('dir-up')));
+      await tester.pump();
+    }
+    expect(find.byKey(const Key('guide-hand')), findsOneWidget);
   });
 
   test('old saves with 3 levels still load', () async {

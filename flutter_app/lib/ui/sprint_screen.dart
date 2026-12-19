@@ -31,6 +31,9 @@ class _SprintScreenState extends State<SprintScreen> {
   RoundReward? reward;
   Bi coach = Str.sprintSub;
   Timer? _tick, _next;
+  int wrongs = 0;
+  bool guide = false;
+  final Set<int> faded = {};
   final _confetti = GlobalKey<ConfettiLayerState>();
 
   @override
@@ -98,12 +101,23 @@ class _SprintScreenState extends State<SprintScreen> {
       setState(() {
         index++;
         puzzle = makeSprintPuzzle(correct, g);
+        wrongs = 0;
+        guide = false;
+        faded.clear();
       });
     });
   }
 
   void _wrong([Bi msg = Str.again]) {
     Sfx.oops(AppScope.of(context).sound);
+    wrongs++;
+    if (wrongs == 2 && optionCount(puzzle) > 2) {
+      faded.add([for (var i = 0; i < optionCount(puzzle); i++) if (i != answerOf(puzzle)) i].first);
+      msg = Str.hintFade;
+    } else if (wrongs >= 3) {
+      guide = true;
+      msg = Str.hintHand;
+    }
     setState(() {
       combo = 0;
       oops = true;
@@ -152,7 +166,7 @@ class _SprintScreenState extends State<SprintScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(s.t(ask), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.15)),
           const SizedBox(height: 14),
-          puzzleView(puzzle, index, onRight: _right, onWrong: _wrong, onStep: () => Sfx.step(s.sound), onBump: () => _wrong(Str.wall), onHint: () {}),
+          puzzleView(puzzle, index, guide: guide, faded: faded, onRight: _right, onWrong: _wrong, onStep: () => Sfx.step(s.sound), onBump: () => _wrong(Str.wall), onHint: () {}),
           const SizedBox(height: 16),
           Coach(text: coach, oops: oops, hops: hops),
         ]),

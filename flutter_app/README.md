@@ -38,6 +38,13 @@ What keeps children coming back (in a healthy way):
 - A gentle break reminder after 15 minutes of play (parents can pick off, 10, 15 or 20 minutes).
   It only shows between rounds, never mid-puzzle. No notifications, no timers that punish.
 
+Made for children who can't read yet:
+- Minnu reads every question aloud (phone's own voice; Tamil needs the phone's Tamil voice data,
+  which then works offline). A Listen button repeats it; parents can switch it off.
+- The first time a child opens a world, one easy puzzle is guided: a bouncing hand shows each tap.
+- Hints instead of dead ends: after 2 wrong taps one wrong choice fades away; after 3 (or 2 in
+  step-by-step puzzles, or 3 maze wall bumps) the hand shows the next right tap.
+
 Kid safety: no ads, no internet, no accounts, no data collected. Stars and language
 are saved on the device only. The parents area sits behind a two-digit sum.
 
@@ -48,7 +55,7 @@ Needs the free Flutter SDK (3.27 or newer; tested with 3.50.3) and Android Studi
 ```sh
 cd flutter_app
 flutter pub get
-flutter test            # 26 tests
+flutter test            # 30 tests
 flutter run             # phone with USB debugging on, or an emulator
 flutter build appbundle # for Play
 ```

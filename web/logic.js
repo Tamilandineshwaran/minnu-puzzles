@@ -257,6 +257,22 @@
     return dist[(n - 1) * n + (n - 1)];
   }
 
+  // First step on the shortest way from (x, y) to the lamp, for hints.
+  function mazeNextDir(maze, x, y) {
+    const n = maze.n, prev = new Map([[y * n + x, null]]), q = [[x, y]];
+    while (q.length) {
+      const [cx, cy] = q.shift();
+      for (const d of Object.keys(DIRS)) {
+        if (!canMove(maze, cx, cy, d)) continue;
+        const k = (cy + DIRS[d][1]) * n + cx + DIRS[d][0];
+        if (!prev.has(k)) { prev.set(k, [cy * n + cx, d]); q.push([cx + DIRS[d][0], cy + DIRS[d][1]]); }
+      }
+    }
+    let k = n * n - 1, first = null;
+    while (prev.get(k)) { const [pk, d] = prev.get(k); first = d; k = pk; }
+    return first;
+  }
+
   // ---------- 6. grid (mini sudoku with shapes) ----------
   const GRID_CFG = [{ n: 3, boxes: false, blanks: 3 }, { n: 4, boxes: false, blanks: 6 }, { n: 4, boxes: true, blanks: 9 }, { n: 4, boxes: true, blanks: 11 }];
 
@@ -485,7 +501,7 @@
   const API = {
     rng, SHAPES, COLORS, CATEGORIES, WORLDS, ROUND_LENGTH, tokenKey,
     makePattern, makeNumber, makeOdd, makeSize, makeMaze, makeGrid, makeTurn, makeCount, makeBalance, rotations, allTransforms, cellsKey, MAX_STARS, LEVELS, SPRINT_SECONDS, SPRINT_WORLDS, sprintLevel, makeSprintPuzzle, sprintPoints,
-    canMove, solveMaze, isValidGrid, countSolutions, makeRound, starsFor,
+    canMove, solveMaze, mazeNextDir, isValidGrid, countSolutions, makeRound, starsFor,
     WORLD_COLORS, STICKERS, RANKS, rankFor, nextSticker, dayKey, makeDaily, dailyLevel, weekLamps,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

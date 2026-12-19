@@ -50,6 +50,14 @@ class Str {
   static const moreTo = ('இன்னும்', 'more to');
   static const home = ('முகப்பு', 'Home');
   static const sprint = ('மூளை ஓட்டம்', 'Brain Sprint');
+  static const demoMsg = ('கை காட்டும் இடத்தில் தொடு!', 'Watch the hand and tap where it points!');
+  static const yourTurn = ('அருமை! இப்போது நீ முயற்சி செய்!', 'Great! Now you try!');
+  static const skip = ('தவிர்', 'Skip');
+  static const hintFade = ('ஒன்றை நீக்கினேன். மீண்டும் பார்!', 'I took one away. Look again!');
+  static const hintHand = ('கை காட்டும் இடத்தைப் பார்!', 'Look where the hand points!');
+  static const readAloud = ('குரலில் படித்துக் காட்டு', 'Read questions aloud');
+  static const replayDemos = ('வழிகாட்டும் முதல் புதிர்களை மீண்டும் காட்டு', 'Show the guided first puzzles again');
+  static const listen = ('கேள்', 'Listen');
   static const sprintSub = ('60 விநாடிகள்', '60 seconds');
   static const best = ('சிறந்தது', 'Best');
   static const newBest = ('புதிய சாதனை!', 'New best score!');
