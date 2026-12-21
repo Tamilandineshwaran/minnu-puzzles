@@ -13,7 +13,7 @@ def bee(m):
     inner=s[s.index('>',s.index('<svg'))+1:s.rindex('</svg>')]
     return inner
 def nest(m,x,y,w):
-    return f'<svg x="{x}" y="{y}" width="{w}" height="{w}" viewBox="0 0 120 120">{bee(m)}</svg>'
+    return f'<svg x="{x}" y="{y}" width="{w}" height="{w}" viewBox="0 0 120 120" overflow="visible">{bee(m)}</svg>'
 def hexpts(cx,cy,r,rot=0):
     import math
     return ' '.join(f'{cx+r*math.cos(math.radians(60*i+rot)):.1f},{cy+r*math.sin(math.radians(60*i+rot)):.1f}' for i in range(6))
