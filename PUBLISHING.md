@@ -26,6 +26,31 @@ bash tool/build_release_mac.sh --build-number 1 --keystore ~/keys/upload-keystor
 - AdMob ids: without them this build shows no ads, which is fine for a first closed test.
   Once you have them, `export` the four ids shown at the top of the script before running it.
 
+## 1b. Or build it on GitHub (no Mac needed)
+
+The "Release bundle" workflow builds the same signed bundle on GitHub, runs the tests, and
+opens it on an Android emulator the way Play installs it (the check fails the run if the
+app closes at launch). Private repos use your free GitHub Actions minutes; one run takes
+roughly 15 to 25 minutes of them.
+
+Once, add four repository secrets (GitHub > minnu-puzzles > Settings > Secrets and variables >
+Actions > New repository secret), the same ones as the Kutti app:
+
+| Name | Value |
+| --- | --- |
+| `UPLOAD_KEYSTORE_BASE64` | output of `base64 -i ~/keys/upload-keystore.jks` (macOS) |
+| `UPLOAD_STORE_PASSWORD` | the keystore password |
+| `UPLOAD_KEY_PASSWORD` | the key password |
+| `UPLOAD_KEY_ALIAS` | `upload` |
+
+Then: Actions > Release bundle > Run workflow (leave the version code empty for the first run,
+which uses 1). When both jobs are green, download the artifact `minnu-puzzles-release-aab` and
+upload the `app-release.aab` inside it to the Alpha track. An artifact called
+`minnu-puzzles-UNSIGNED-aab` means the secrets are missing or misspelt.
+
+AdMob ids, when you have them, go in as repository variables (the Variables tab next to
+Secrets): `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, `ADMOB_REWARDED_ID`.
+
 ## 2. Create the app in Play Console (you)
 
 Play Console > Create app:

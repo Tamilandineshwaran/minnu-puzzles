@@ -1,0 +1,148 @@
+name: Release bundle
+
+# Builds the signed Android App Bundle (.aab) of Minnu Puzzles for Google Play,
+# then opens it on an Android emulator the way Play installs it and fails the
+# run if the app closes at launch. Don't upload a bundle from a red run.
+#
+# Run it from the Actions tab: "Release bundle" > "Run workflow".
+#
+# Signing uses four repository secrets (Settings > Secrets and variables > Actions > Secrets):
+#   UPLOAD_KEYSTORE_BASE64   the upload keystore file, base64-encoded
+#   UPLOAD_STORE_PASSWORD    the keystore password
+#   UPLOAD_KEY_PASSWORD      the key password
+#   UPLOAD_KEY_ALIAS         the key alias (for example: upload)
+# The same upload key as Tamil Alphabets with Kutti works. Without the secrets the
+# bundle is built unsigned: it proves the build works but Play won't take it.
+#
+# AdMob ids are optional repository variables (Settings > Secrets and variables >
+# Actions > Variables): ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_INTERSTITIAL_ID,
+# ADMOB_REWARDED_ID. Without them the bundle shows no ads.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Play version code (leave empty for the run number). Must be higher than any bundle Play has seen for Minnu.'
+        required: false
+        default: ''
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: flutter_app
+    outputs:
+      signed: ${{ steps.signing.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Test
+        run: flutter test
+
+      - name: Set up signing
+        id: signing
+        env:
+          KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::No signing secrets set: building an UNSIGNED bundle that Play won't accept."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload-keystore.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+          } > android/key.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build app bundle
+        env:
+          ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ vars.ADMOB_BANNER_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ vars.ADMOB_INTERSTITIAL_ID }}
+          ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: >
+          flutter build appbundle --release
+          --build-number="${VERSION_CODE:-${{ github.run_number }}}"
+          --dart-define=ADMOB_BANNER_ID="$ADMOB_BANNER_ID"
+          --dart-define=ADMOB_INTERSTITIAL_ID="$ADMOB_INTERSTITIAL_ID"
+          --dart-define=ADMOB_REWARDED_ID="$ADMOB_REWARDED_ID"
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.signing.outputs.signed == 'true' && 'minnu-puzzles-release-aab' || 'minnu-puzzles-UNSIGNED-aab' }}
+          path: flutter_app/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+  # Opens the bundle on an Android 14 emulator, installed the way Google Play
+  # installs it, and fails this run if the app closes at launch (the check that
+  # caught the R8 crash in the Kutti app).
+  launch-check:
+    needs: bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: minnu-puzzles-*-aab
+          merge-multiple: true
+          path: ${{ runner.temp }}/aab
+      - name: Tools
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          keytool -genkeypair -keystore "$RUNNER_TEMP/check.jks" -storepass launchcheck -keypass launchcheck \
+            -alias check -keyalg RSA -keysize 2048 -validity 2 -dname "CN=launch check"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash tool/launch_check.sh "$RUNNER_TEMP/aab/app-release.aab" "$RUNNER_TEMP/bundletool.jar" "$RUNNER_TEMP/check.jks" com.dineshwaran.minnupuzzles
+      - name: Emulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-check-screen
+          path: /tmp/minnu-launch/screen.png
+          if-no-files-found: ignore
+          retention-days: 7
