@@ -1,7 +1,7 @@
 # Minnu Puzzles (மின்னு புதிர்கள்)
 
 Logic puzzles in Tamil and English for children aged 5 to 9, guided by
-Minnu, an original firefly mascot. Working name; change it in the places marked
+Minnu, an original bee mascot. Working name; change it in the places marked
 **CHANGE ME** below.
 
 - `web/`: playable prototype (plain HTML + JS). Open `web/index.html` in any browser.

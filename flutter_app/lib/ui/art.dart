@@ -88,12 +88,22 @@ class _ShapePainter extends CustomPainter {
   bool shouldRepaint(_ShapePainter old) => old.t != t || old.scale != scale;
 }
 
-/// Minnu the firefly, the game's own original mascot.
-/// Minnu bobs, flutters and blinks. Still when the phone asks for less motion.
+/// How Minnu feels: resting, cheering a right answer, or gently sorry after a miss.
+enum MinnuMood { happy, cheer, oops }
+
+/// Minnu the bee, the game's own original mascot.
+/// Minnu floats, flaps and blinks. A cheer is a jump with a big smile and sparkles,
+/// then Minnu settles back to a smile; a miss is a small wobble with a sorry face
+/// that stays kind. Each time [pulse] changes the reaction plays again.
+/// Still when the phone asks for less motion.
 class MinnuView extends StatefulWidget {
-  const MinnuView({super.key, this.size = 64, this.oops = false});
+  const MinnuView({super.key, this.size = 64, this.oops = false, this.mood, this.pulse = 0});
   final double size;
   final bool oops;
+  final MinnuMood? mood;
+  final int pulse;
+
+  MinnuMood get feel => mood ?? (oops ? MinnuMood.oops : MinnuMood.happy);
 
   /// Turned off in tests, where a never-ending animation would never settle.
   static bool animate = true;
@@ -102,112 +112,297 @@ class MinnuView extends StatefulWidget {
   State<MinnuView> createState() => _MinnuViewState();
 }
 
-class _MinnuViewState extends State<MinnuView> with SingleTickerProviderStateMixin {
-  AnimationController? _c;
+class _MinnuViewState extends State<MinnuView> with TickerProviderStateMixin {
+  AnimationController? _loop; // floating, flapping, blinking
+  AnimationController? _react; // one cheer jump or sorry wobble
+  bool _still = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = !MinnuView.animate || MediaQuery.maybeDisableAnimationsOf(context) == true;
-    if (still) {
-      _c?.dispose();
-      _c = null;
+    _still = MediaQuery.maybeDisableAnimationsOf(context) == true;
+    if (!MinnuView.animate || _still) {
+      _loop?.dispose();
+      _loop = null;
     } else {
-      _c ??= AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+      _loop ??= AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+    }
+    if (MinnuView.animate && _react == null) {
+      _react = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+      if (widget.feel != MinnuMood.happy) _react!.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(MinnuView old) {
+    super.didUpdateWidget(old);
+    if (widget.feel != MinnuMood.happy && (widget.feel != old.feel || widget.pulse != old.pulse)) {
+      _react?.forward(from: 0);
     }
   }
 
   @override
   void dispose() {
-    _c?.dispose();
+    _loop?.dispose();
+    _react?.dispose();
     super.dispose();
+  }
+
+  _MinnuPainter _painter() {
+    final r = _react;
+    final reacting = r != null && r.isAnimating;
+    var face = widget.feel;
+    // The big cheer face lasts as long as the jump, then Minnu smiles again.
+    if (face == MinnuMood.cheer && r != null && !reacting) face = MinnuMood.happy;
+    return _MinnuPainter(
+      face,
+      t: _loop?.value,
+      r: reacting && !_still ? r.value : null,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final size = Size.square(widget.size);
-    final c = _c;
+    final listen = <Listenable>[if (_loop != null) _loop!, if (_react != null) _react!];
     return Semantics(
-      label: 'Minnu the firefly',
-      child: c == null
-          ? CustomPaint(size: size, painter: _MinnuPainter(widget.oops))
+      label: 'Minnu the bee',
+      child: listen.isEmpty
+          ? CustomPaint(size: size, painter: _painter())
           : AnimatedBuilder(
-              animation: c,
-              builder: (_, __) => CustomPaint(size: size, painter: _MinnuPainter(widget.oops, t: c.value)),
+              animation: Listenable.merge(listen),
+              builder: (_, __) => CustomPaint(size: size, painter: _painter()),
             ),
     );
   }
 }
 
+/// Straight-line steps between keyframes, eased within each step.
+double _keys(double p, List<double> at, List<double> v) {
+  for (var i = 1; i < at.length; i++) {
+    if (p <= at[i]) {
+      final k = Curves.easeInOut.transform(((p - at[i - 1]) / (at[i] - at[i - 1])).clamp(0.0, 1.0));
+      return v[i - 1] + (v[i] - v[i - 1]) * k;
+    }
+  }
+  return v.last;
+}
+
 class _MinnuPainter extends CustomPainter {
-  _MinnuPainter(this.oops, {this.t});
-  final bool oops;
+  _MinnuPainter(this.face, {this.t, this.r});
+  final MinnuMood face;
   final double? t; // 0..1 through a 4-second loop, or null when still
+  final double? r; // 0..1 through a 1.4-second reaction, or null
+
+  static const _ink = Color(0xFF3B2A1A);
 
   @override
   void paint(Canvas c, Size size) {
     c.scale(size.width / 120);
-    final t = this.t;
-    final bob = t == null ? 0.0 : sin(t * 2 * pi) * 4; // a slow float up and down
-    final flap = t == null ? 1.0 : 0.75 + 0.25 * sin(t * 2 * pi * 8).abs(); // wings every half second
-    final blink = t != null && t > 0.94 && t < 0.98; // a quick blink every 4 seconds
-    c.translate(0, bob);
+    final t = this.t, r = this.r;
     Paint f(int argb) => Paint()..color = Color(argb);
-    Paint st(int argb, double w) => Paint()
-      ..color = Color(argb)
+    Paint st(Color col, double w) => Paint()
+      ..color = col
       ..style = PaintingStyle.stroke
       ..strokeWidth = w
       ..strokeCap = StrokeCap.round;
-    c.drawCircle(const Offset(60, 88), 30, f(0x8CFFD84D)); // glow
-    for (final side in [-1.0, 1.0]) {
+
+    // a slow float
+    if (t != null) c.translate(0, -2 + 2 * cos(t * 2 * pi * 4 / 3));
+    // the reaction: a jump for a cheer, a small wobble for a miss
+    if (r != null) {
+      final p = (r / (900 / 1400)).clamp(0.0, 1.0);
+      const pivot = Offset(60, 100);
+      c.translate(pivot.dx, pivot.dy);
+      if (face == MinnuMood.oops) {
+        c.rotate(_keys(p, const [0, .2, .4, .6, .8, 1], const [0, -8, 6, -4, 2, 0]) * pi / 180);
+      } else {
+        c.translate(0, _keys(p, const [0, .3, .55, .75, 1], const [0, -14, 0, -5, 0]));
+        final sx = _keys(p, const [0, .3, .55, .75, 1], const [1, 1.06, .96, 1, 1]);
+        final sy = _keys(p, const [0, .3, .55, .75, 1], const [1, 1.06, 1.04, 1, 1]);
+        c.scale(sx, sy);
+      }
+      c.translate(-pivot.dx, -pivot.dy);
+    }
+
+    // soft glow behind the tail
+    c.drawCircle(
+      const Offset(60, 90),
+      34,
+      Paint()
+        ..shader = const RadialGradient(colors: [Color(0xE6FFE680), Color(0x00FFE680)])
+            .createShader(Rect.fromCircle(center: const Offset(60, 90), radius: 34)),
+    );
+
+    // wings flap fast when cheering, slowly when sorry
+    final secs = (t ?? 0) * 4 + (r ?? 0) * 1.4;
+    final period = face == MinnuMood.cheer && r != null
+        ? .24
+        : face == MinnuMood.oops
+            ? 1.6
+            : .9;
+    final flap = t == null && r == null ? 1.0 : 1 - .28 * (.5 - .5 * cos(secs / period * 2 * pi));
+    final wingFill = f(0xD9FFFFFF), wingLine = st(const Color(0xFF9AD4F0), 2);
+    void wing(double side) {
       c.save();
-      c.translate(60 + 26 * side, 48);
-      c.rotate(side * 25 * pi / 180);
-      final wing = Rect.fromCenter(center: Offset.zero, width: 40, height: 26 * flap);
-      c.drawOval(wing, f(0xFFD9F4FF));
-      c.drawOval(wing, st(0xFF7CC6E6, 2));
+      final ox = 60 - 12 * side;
+      c.translate(ox, 54);
+      c.scale(1, flap);
+      c.translate(-ox, -54);
+      for (final w in [
+        (Offset(60 - 31 * side, 49), 38.0, 23.0, -35.0),
+        (Offset(60 - 29 * side, 66), 24.0, 15.0, -12.0),
+      ]) {
+        c.save();
+        c.translate(w.$1.dx, w.$1.dy);
+        c.rotate(w.$4 * side * pi / 180);
+        final o = Rect.fromCenter(center: Offset.zero, width: w.$2, height: w.$3);
+        c.drawOval(o, wingFill);
+        c.drawOval(o, wingLine);
+        c.restore();
+      }
       c.restore();
     }
-    final body = Rect.fromCenter(center: const Offset(60, 86), width: 40, height: 44);
-    c.drawOval(body, f(0xFFFFE680));
-    c.drawOval(body, st(0xFFE2A400, 3));
-    c.drawLine(const Offset(44, 80), const Offset(76, 80), st(0xFFE2A400, 3));
-    c.drawLine(const Offset(43, 90), const Offset(77, 90), st(0xFFE2A400, 3));
-    c.drawCircle(const Offset(60, 56), 22, f(0xFFFF8A5C));
-    c.drawCircle(const Offset(60, 56), 22, st(0xFFC94A2F, 3));
-    final ant = Path()
-      ..moveTo(50, 36)
-      ..quadraticBezierTo(44, 18, 36, 16)
-      ..moveTo(70, 36)
-      ..quadraticBezierTo(76, 18, 84, 16);
-    c.drawPath(ant, st(0xFF3A2A00, 3));
-    c.drawCircle(const Offset(36, 16), 5, f(0xFFFFD84D));
-    c.drawCircle(const Offset(84, 16), 5, f(0xFFFFD84D));
-    for (final x in [52.0, 68.0]) {
-      if (blink) {
-        c.drawLine(Offset(x - 5, 54), Offset(x + 5, 54), st(0xFF1D2B2A, 2.5));
-        continue;
-      }
-      c.drawCircle(Offset(x, 53), 6, f(0xFFFFFFFF));
-      c.drawCircle(Offset(x + 1, 54), 3.4, f(0xFF1D2B2A));
-    }
-    c.drawCircle(const Offset(45, 62), 3, f(0x99FF5C8A));
-    c.drawCircle(const Offset(75, 62), 3, f(0x99FF5C8A));
-    final mouth = Path();
-    if (oops) {
-      mouth
-        ..moveTo(53, 66)
-        ..quadraticBezierTo(60, 61, 67, 66);
+
+    wing(1);
+    wing(-1);
+
+    // arms: up for a cheer, down otherwise
+    final cheerFace = face == MinnuMood.cheer;
+    final arms = Path();
+    if (cheerFace) {
+      arms
+        ..moveTo(41, 78)
+        ..quadraticBezierTo(34, 72, 31, 63)
+        ..moveTo(79, 78)
+        ..quadraticBezierTo(86, 72, 89, 63);
     } else {
-      mouth
-        ..moveTo(52, 63)
-        ..quadraticBezierTo(60, 72, 68, 63);
+      arms
+        ..moveTo(40, 80)
+        ..quadraticBezierTo(35, 85, 36, 90)
+        ..moveTo(80, 80)
+        ..quadraticBezierTo(85, 85, 84, 90);
     }
-    c.drawPath(mouth, st(0xFF3A2A00, 3));
+    c.drawPath(arms, st(_ink, 3));
+
+    // striped body and glowing tail
+    final body = Rect.fromCenter(center: const Offset(60, 82), width: 44, height: 46);
+    c.drawOval(body, f(0xFFFFC83D));
+    c.save();
+    c.clipPath(Path()..addOval(body));
+    c.drawRect(const Rect.fromLTWH(30, 76, 60, 7), Paint()..color = _ink);
+    c.drawRect(const Rect.fromLTWH(30, 90, 60, 7), Paint()..color = _ink);
+    c.restore();
+    c.drawCircle(const Offset(60, 104), 4.5, f(0xFFFFF6C2));
+
+    // antennae
+    final ant = Path()
+      ..moveTo(51, 31)
+      ..quadraticBezierTo(46, 18, 40, 13)
+      ..moveTo(69, 31)
+      ..quadraticBezierTo(74, 18, 80, 13);
+    c.drawPath(ant, st(_ink, 2.8));
+    c.drawCircle(const Offset(40, 13), 4.5, f(0xFFFFB300));
+    c.drawCircle(const Offset(80, 13), 4.5, f(0xFFFFB300));
+
+    // head
+    c.drawCircle(
+      const Offset(60, 50),
+      24,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFD95A), Color(0xFFF5B82E)],
+        ).createShader(Rect.fromCircle(center: const Offset(60, 50), radius: 24)),
+    );
+    c.save();
+    c.translate(52, 38);
+    c.rotate(-20 * pi / 180);
+    c.drawOval(Rect.fromCenter(center: Offset.zero, width: 16, height: 8), f(0x59FFFFFF));
+    c.restore();
+
+    // face
+    if (face == MinnuMood.oops) {
+      final brows = Path()
+        ..moveTo(45, 41.5)
+        ..lineTo(55, 39)
+        ..moveTo(75, 41.5)
+        ..lineTo(65, 39);
+      c.drawPath(brows, st(_ink, 2.4));
+    }
+    if (cheerFace) {
+      final happyEyes = Path()
+        ..moveTo(46, 51)
+        ..quadraticBezierTo(51, 44, 56, 51)
+        ..moveTo(64, 51)
+        ..quadraticBezierTo(69, 44, 74, 51);
+      c.drawPath(happyEyes, st(_ink, 3.2));
+    } else {
+      final blink = t != null && t > .94 && t < .98;
+      for (final x in [51.0, 69.0]) {
+        c.drawOval(
+            Rect.fromCenter(center: Offset(x, 50), width: 9.2, height: blink ? 1.4 : 12.4), Paint()..color = _ink);
+        if (!blink) c.drawCircle(Offset(x + 1.6, 47.4), 1.7, f(0xFFFFFFFF));
+      }
+    }
+    c.drawOval(Rect.fromCenter(center: const Offset(42.5, 58), width: 8.4, height: 5.4), f(0xBFFF8A80));
+    c.drawOval(Rect.fromCenter(center: const Offset(77.5, 58), width: 8.4, height: 5.4), f(0xBFFF8A80));
+    switch (face) {
+      case MinnuMood.cheer:
+        c.drawPath(
+          Path()
+            ..moveTo(51, 58)
+            ..quadraticBezierTo(60, 71, 69, 58)
+            ..close(),
+          f(0xFF7A2E1E),
+        );
+        c.drawPath(
+          Path()
+            ..moveTo(55, 63.5)
+            ..quadraticBezierTo(60, 67, 65, 63.5)
+            ..quadraticBezierTo(60, 69.5, 55, 63.5)
+            ..close(),
+          f(0xFFFF7A7A),
+        );
+      case MinnuMood.oops:
+        c.drawPath(
+          Path()
+            ..moveTo(54, 62)
+            ..quadraticBezierTo(57, 60, 60, 62)
+            ..quadraticBezierTo(63, 64, 66, 62),
+          st(_ink, 2.6),
+        );
+      case MinnuMood.happy:
+        c.drawPath(
+          Path()
+            ..moveTo(53, 59)
+            ..quadraticBezierTo(60, 66, 67, 59),
+          st(_ink, 2.8),
+        );
+    }
+
+    // sparkles around a cheer
+    if (cheerFace) {
+      final tw = r == null ? 1.0 : .6 + .55 * (.5 - .5 * cos(r * 1.4 / .9 * 2 * pi));
+      for (final s in const [(18.0, 30.0, 6.0), (102.0, 26.0, 5.0), (100.0, 84.0, 4.0)]) {
+        final x = s.$1, y = s.$2, k = s.$3 * tw;
+        c.drawPath(
+          Path()
+            ..moveTo(x, y - k)
+            ..quadraticBezierTo(x, y, x + k, y)
+            ..quadraticBezierTo(x, y, x, y + k)
+            ..quadraticBezierTo(x, y, x - k, y)
+            ..quadraticBezierTo(x, y, x, y - k)
+            ..close(),
+          f(0xFFFFE066),
+        );
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(_MinnuPainter old) => old.oops != oops || old.t != t;
+  bool shouldRepaint(_MinnuPainter old) => old.face != face || old.t != t || old.r != r;
 }
 
 /// The lamp at the end of a maze.
@@ -222,9 +417,24 @@ class _LampPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size size) {
     c.scale(size.width / 100);
-    c.drawPath(Path()..moveTo(20, 62)..quadraticBezierTo(50, 92, 80, 62)..close(), Paint()..color = const Color(0xFFC97B1E));
-    c.drawPath(Path()..moveTo(50, 18)..quadraticBezierTo(64, 38, 50, 52)..quadraticBezierTo(36, 38, 50, 18), Paint()..color = const Color(0xFFFF9B2F));
-    c.drawPath(Path()..moveTo(50, 30)..quadraticBezierTo(56, 40, 50, 48)..quadraticBezierTo(44, 40, 50, 30), Paint()..color = const Color(0xFFFFE680));
+    c.drawPath(
+        Path()
+          ..moveTo(20, 62)
+          ..quadraticBezierTo(50, 92, 80, 62)
+          ..close(),
+        Paint()..color = const Color(0xFFC97B1E));
+    c.drawPath(
+        Path()
+          ..moveTo(50, 18)
+          ..quadraticBezierTo(64, 38, 50, 52)
+          ..quadraticBezierTo(36, 38, 50, 18),
+        Paint()..color = const Color(0xFFFF9B2F));
+    c.drawPath(
+        Path()
+          ..moveTo(50, 30)
+          ..quadraticBezierTo(56, 40, 50, 48)
+          ..quadraticBezierTo(44, 40, 50, 30),
+        Paint()..color = const Color(0xFFFFE680));
     c.drawRect(const Rect.fromLTWH(40, 56, 20, 6), Paint()..color = const Color(0xFF8A4F10));
   }
 
@@ -235,13 +445,20 @@ class _LampPainter extends CustomPainter {
 /// A 3x3 dot picture for the "Turn it" puzzles.
 /// A kolam on a dot grid. With [hideOther], the half to finish is shaded with a "?".
 class KolamPicture extends StatelessWidget {
-  const KolamPicture({super.key, required this.n, required this.cells, required this.vertical, this.hideOther = false, this.size = 110});
+  const KolamPicture(
+      {super.key,
+      required this.n,
+      required this.cells,
+      required this.vertical,
+      this.hideOther = false,
+      this.size = 110});
   final int n;
   final List<int> cells;
   final bool vertical, hideOther;
   final double size;
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _KolamPainter(n, cells.toSet(), vertical, hideOther));
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _KolamPainter(n, cells.toSet(), vertical, hideOther));
 }
 
 class _KolamPainter extends CustomPainter {
@@ -252,12 +469,15 @@ class _KolamPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size size) {
     c.scale(size.width / 100);
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 100, 100), const Radius.circular(10)), Paint()..color = const Color(0xFF8B2E1A));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 100, 100), const Radius.circular(10)),
+        Paint()..color = const Color(0xFF8B2E1A));
     bool hidden(int i) => hide && (vertical ? i % n >= n ~/ 2 : i ~/ n >= n ~/ 2);
     if (hide) {
-      c.drawRect(vertical ? const Rect.fromLTWH(50, 0, 50, 100) : const Rect.fromLTWH(0, 50, 100, 50), Paint()..color = const Color(0x8CC9705A));
+      c.drawRect(vertical ? const Rect.fromLTWH(50, 0, 50, 100) : const Rect.fromLTWH(0, 50, 100, 50),
+          Paint()..color = const Color(0x8CC9705A));
       final tp = TextPainter(
-        text: const TextSpan(text: '?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+        text:
+            const TextSpan(text: '?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(c, (vertical ? const Offset(75, 50) : const Offset(50, 75)) - Offset(tp.width / 2, tp.height / 2));
@@ -273,11 +493,13 @@ class _KolamPainter extends CustomPainter {
           ..quadraticBezierTo(x - r * .9, y + r * .9, x - r, y)
           ..quadraticBezierTo(x - r * .9, y - r * .9, x, y - r)
           ..close();
-        c.drawPath(petal, Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = g * .09
-          ..strokeJoin = StrokeJoin.round);
+        c.drawPath(
+            petal,
+            Paint()
+              ..color = Colors.white
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = g * .09
+              ..strokeJoin = StrokeJoin.round);
         c.drawCircle(Offset(x, y), g * .12, Paint()..color = const Color(0xFFFFD84D));
       } else {
         c.drawCircle(Offset(x, y), g * .07, Paint()..color = const Color(0xCCFFFFFF));
@@ -314,14 +536,16 @@ class _TurnPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size size) {
     c.scale(size.width / 90);
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(1, 1, 88, 88), const Radius.circular(10)),
+    c.drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(1, 1, 88, 88), const Radius.circular(10)),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
           ..color = ink.withValues(alpha: .25));
     for (var i = 0; i < 9; i++) {
       final on = cells.contains(i);
-      c.drawCircle(Offset(15.0 + (i % 3) * 30, 15.0 + (i ~/ 3) * 30), on ? 11 : 4, Paint()..color = on ? color : ink.withValues(alpha: .2));
+      c.drawCircle(Offset(15.0 + (i % 3) * 30, 15.0 + (i ~/ 3) * 30), on ? 11 : 4,
+          Paint()..color = on ? color : ink.withValues(alpha: .2));
     }
   }
 
@@ -360,8 +584,15 @@ class _ScalePainter extends CustomPainter {
     c.scale(size.width / 200);
     const wood = Color(0xFF8A5A2B);
     final ly = 40.0 + (leftHeavy ? 16 : -16), ry = 40.0 + (leftHeavy ? -16 : 16);
-    c.drawPath(Path()..moveTo(100, 44)..lineTo(86, 122)..lineTo(114, 122)..close(), Paint()..color = wood);
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(70, 118, 60, 8), const Radius.circular(4)), Paint()..color = const Color(0xFF6B4220));
+    c.drawPath(
+        Path()
+          ..moveTo(100, 44)
+          ..lineTo(86, 122)
+          ..lineTo(114, 122)
+          ..close(),
+        Paint()..color = wood);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(70, 118, 60, 8), const Radius.circular(4)),
+        Paint()..color = const Color(0xFF6B4220));
     final line = Paint()
       ..color = wood
       ..strokeWidth = 7
@@ -375,7 +606,13 @@ class _ScalePainter extends CustomPainter {
     c.drawLine(Offset(180, ry), Offset(180, ry + 34), thin);
     final pan = Paint()..color = const Color(0xFFC98B4B);
     for (final (x, y) in [(20.0, ly + 34), (180.0, ry + 34)]) {
-      c.drawPath(Path()..moveTo(x - 24, y)..lineTo(x + 24, y)..quadraticBezierTo(x, y + 14, x - 24, y)..close(), pan);
+      c.drawPath(
+          Path()
+            ..moveTo(x - 24, y)
+            ..lineTo(x + 24, y)
+            ..quadraticBezierTo(x, y + 14, x - 24, y)
+            ..close(),
+          pan);
     }
   }
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minnu Puzzles</title>
-<meta name="claude:search" content="A bilingual Tamil and English logic puzzle game for children aged 5 to 9, guided by Minnu, a friendly firefly. Children solve patterns, number sequences, odd one out, size ordering, mazes, mini sudoku shape grids, rotated pictures, counting and balance scales, earning stars across four levels up to Master, stickers for a sticker book, a daily puzzle mix and a 60-second Brain Sprint with a best score, with confetti celebrations and a gentle break reminder. It works offline with no ads, like LogicLike-style brain games.">
+<meta name="claude:search" content="A bilingual Tamil and English logic puzzle game for children aged 5 to 9, guided by Minnu, a friendly bee. Children solve patterns, number sequences, odd one out, size ordering, mazes, mini sudoku shape grids, rotated pictures, counting and balance scales, earning stars across four levels up to Master, stickers for a sticker book, a daily puzzle mix and a 60-second Brain Sprint with a best score, with confetti celebrations and a gentle break reminder. It works offline with no ads, like LogicLike-style brain games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&display=swap">
 <style>
@@ -141,12 +141,22 @@ body{background-color:var(--sea);background-image:radial-gradient(circle at 12% 
 .tr{font-size:30px;width:56px;height:56px;padding:0;background:var(--cell);border:3px solid var(--glow);border-radius:16px}
 .tr.used{opacity:.45;border-style:dashed}
 .mn .bob{animation:bob 3s ease-in-out infinite}
-.mn .wing{transform-box:fill-box;transform-origin:center;animation:flap .5s ease-in-out infinite alternate}
+.mn .react{transform-box:fill-box;transform-origin:50% 80%}
+.mn .wing{transform-box:fill-box;animation:flap .45s ease-in-out infinite alternate}
+.mn .wl{transform-origin:100% 50%}.mn .wr{transform-origin:0% 50%}
 .mn .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+.mn.cheer .react{animation:cheer .9s ease-out 1}
+.mn.cheer .wing{animation-duration:.12s}
+.mn.cheer .spark{transform-box:fill-box;transform-origin:center;animation:twinkle .9s ease-in-out infinite alternate}
+.mn.oops .react{animation:wobble .8s ease-in-out 1}
+.mn.oops .wing{animation-duration:.8s}
 @keyframes bob{50%{transform:translateY(-4px)}}
-@keyframes flap{to{opacity:.6}}
+@keyframes flap{to{transform:scaleY(.72)}}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-@media (prefers-reduced-motion:reduce){.mn .bob,.mn .wing,.mn .eyes{animation:none}}
+@keyframes cheer{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-14px) scale(1.06)}55%{transform:translateY(0) scale(.96,1.04)}75%{transform:translateY(-5px)}100%{transform:none}}
+@keyframes wobble{0%,100%{transform:rotate(0)}20%{transform:rotate(-8deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}}
+@keyframes twinkle{from{transform:scale(.6);opacity:.5}to{transform:scale(1.15);opacity:1}}
+@media (prefers-reduced-motion:reduce){.mn .bob,.mn .wing,.mn .eyes,.mn .react,.mn .spark{animation:none!important}}
 .festban{background:linear-gradient(90deg,#ffcf3f,#ff8a5c);color:#3a1d00;border-radius:22px;padding:10px 14px;margin:0 0 14px;text-align:center;font-size:20px}
 body.fest-pongal{background:linear-gradient(#0b6e69 0,#0b6e69 70%,#c9a227 100%) fixed}
 body.fest-deepavali{background:radial-gradient(circle at 20% 10%,#ffd84d33 0 6%,transparent 7%),radial-gradient(circle at 80% 20%,#ff8a5c33 0 5%,transparent 6%),#2b1b5a fixed}

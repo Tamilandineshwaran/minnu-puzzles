@@ -34,7 +34,7 @@ class PlayScreen extends StatefulWidget {
 class _PlayScreenState extends State<PlayScreen> {
   List<Puzzle> puzzles = const [];
   late int level;
-  int index = 0, mistakes = 0, combo = 0, hops = 0;
+  int index = 0, mistakes = 0, combo = 0, hops = 0, misses = 0;
   Bi coach = Str.hello;
   bool oops = false;
   bool demo = false; // first visit: one guided easy puzzle
@@ -105,10 +105,19 @@ class _PlayScreenState extends State<PlayScreen> {
     if (!demo) mistakes++;
     wrongs++;
     final p = puzzles[index];
-    final pick = p is PatternPuzzle || p is NumberPuzzle || p is OddPuzzle || p is TurnPuzzle || p is CountPuzzle || p is BalancePuzzle || p is KolamPuzzle;
+    final pick = p is PatternPuzzle ||
+        p is NumberPuzzle ||
+        p is OddPuzzle ||
+        p is TurnPuzzle ||
+        p is CountPuzzle ||
+        p is BalancePuzzle ||
+        p is KolamPuzzle;
     if (pick && wrongs == 2) {
       final n = optionCount(p);
-      final cand = [for (var i = 0; i < n; i++) if (i != answerOf(p) && !faded.contains(i)) i];
+      final cand = [
+        for (var i = 0; i < n; i++)
+          if (i != answerOf(p) && !faded.contains(i)) i
+      ];
       if (cand.length > 1) {
         faded.add(cand.first);
         msg = Str.hintFade;
@@ -122,16 +131,19 @@ class _PlayScreenState extends State<PlayScreen> {
       combo = 0;
       coach = msg;
       oops = true;
+      misses++;
     });
   }
 
-  void _bump() { // a maze wall: no mistake counted
+  void _bump() {
+    // a maze wall: no mistake counted
     Sfx.oops(AppScope.of(context).sound);
     bumps++;
     if (bumps >= 3) guide = true;
     setState(() {
       coach = bumps >= 3 ? Str.hintHand : Str.wall;
       oops = true;
+      misses++;
     });
   }
 
@@ -272,7 +284,8 @@ class _PlayScreenState extends State<PlayScreen> {
                       duration: const Duration(milliseconds: 400),
                       height: 12,
                       margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: BoxDecoration(color: i < index ? kGlow : Colors.white24, borderRadius: BorderRadius.circular(6)),
+                      decoration: BoxDecoration(
+                          color: i < index ? kGlow : Colors.white24, borderRadius: BorderRadius.circular(6)),
                     ),
                   ),
                 AnimatedScale(
@@ -284,7 +297,8 @@ class _PlayScreenState extends State<PlayScreen> {
                     margin: const EdgeInsets.only(left: 6),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                     decoration: BoxDecoration(color: kGlow, borderRadius: BorderRadius.circular(14)),
-                    child: Text('✨ x$combo', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFF3A2A00))),
+                    child: Text('✨ x$combo',
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFF3A2A00))),
                   ),
                 ),
                 if (demo)
@@ -308,7 +322,7 @@ class _PlayScreenState extends State<PlayScreen> {
                 const SizedBox(height: 14),
                 body,
                 const SizedBox(height: 16),
-                Coach(text: coach, oops: oops, hops: hops),
+                Coach(text: coach, oops: oops, hops: hops, misses: misses),
               ]),
             ),
           ]),
@@ -351,7 +365,9 @@ class Guided extends StatelessWidget {
     final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Stack(clipBehavior: Clip.none, children: [
       DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: kGlow, blurRadius: 16, spreadRadius: 4)]),
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [BoxShadow(color: kGlow, blurRadius: 16, spreadRadius: 4)]),
         child: child,
       ),
       Positioned(
@@ -403,8 +419,8 @@ class NumText extends StatelessWidget {
   final int value;
   final double size;
   @override
-  Widget build(BuildContext context) =>
-      Text(AppScope.of(context).nf(value), semanticsLabel: '$value', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800));
+  Widget build(BuildContext context) => Text(AppScope.of(context).nf(value),
+      semanticsLabel: '$value', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800));
 }
 
 /// The widget that plays one puzzle. Shared by rounds, today's mix and Brain Sprint.
@@ -417,14 +433,30 @@ Widget puzzleView(Puzzle p, int index,
         required VoidCallback onBump,
         required VoidCallback onHint}) =>
     switch (p) {
-      PatternPuzzle() || NumberPuzzle() || OddPuzzle() =>
+      PatternPuzzle() ||
+      NumberPuzzle() ||
+      OddPuzzle() =>
         ChoiceView(key: ValueKey(index), puzzle: p, guide: guide, faded: faded, onRight: onRight, onWrong: onWrong),
-      SizePuzzle q => SizeView(key: ValueKey(index), puzzle: q, guide: guide, onRight: onRight, onWrong: onWrong, onStep: onStep),
-      MazePuzzle q => MazeView(key: ValueKey(index), puzzle: q, guide: guide, onRight: onRight, onBump: onBump, onStep: onStep),
-      GridPuzzle q => GridPuzzleView(key: ValueKey(index), puzzle: q, guide: guide, onRight: onRight, onWrong: onWrong, onStep: onStep, onHint: onHint),
+      SizePuzzle q =>
+        SizeView(key: ValueKey(index), puzzle: q, guide: guide, onRight: onRight, onWrong: onWrong, onStep: onStep),
+      MazePuzzle q =>
+        MazeView(key: ValueKey(index), puzzle: q, guide: guide, onRight: onRight, onBump: onBump, onStep: onStep),
+      GridPuzzle q => GridPuzzleView(
+          key: ValueKey(index),
+          puzzle: q,
+          guide: guide,
+          onRight: onRight,
+          onWrong: onWrong,
+          onStep: onStep,
+          onHint: onHint),
       TurnPuzzle q => PickOneView(
           key: ValueKey(index),
-          header: Center(child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(border: Border.all(color: kGlow, width: 3), borderRadius: BorderRadius.circular(16)), child: TurnPicture(q.target, q.color, size: 110))),
+          header: Center(
+              child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                      border: Border.all(color: kGlow, width: 3), borderRadius: BorderRadius.circular(16)),
+                  child: TurnPicture(q.target, q.color, size: 110))),
           options: [for (final o in q.options) TurnPicture(o, q.color, size: 70)],
           answer: q.answer,
           guide: guide,
@@ -471,7 +503,14 @@ Widget puzzleView(Puzzle p, int index,
 /// Pick one answer from a row of buttons, under an optional picture.
 class PickOneView extends StatefulWidget {
   const PickOneView(
-      {super.key, this.header, required this.options, required this.answer, required this.onRight, required this.onWrong, this.guide = false, this.faded = const {}});
+      {super.key,
+      this.header,
+      required this.options,
+      required this.answer,
+      required this.onRight,
+      required this.onWrong,
+      this.guide = false,
+      this.faded = const {}});
   final bool guide;
   final Set<int> faded;
   final Widget? header;
@@ -492,32 +531,35 @@ class _PickOneViewState extends State<PickOneView> {
         Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [
           for (var i = 0; i < widget.options.length; i++)
             Guided(
-              on: widget.guide && !done && i == widget.answer,
-              child: Opacity(
-              opacity: widget.faded.contains(i) ? .2 : 1,
-              child: InkWell(
-              key: Key('opt-$i'),
-              borderRadius: BorderRadius.circular(16),
-              onTap: () {
-                if (done || widget.faded.contains(i)) return;
-                if (i == widget.answer) {
-                  setState(() => done = true);
-                  widget.onRight();
-                } else {
-                  setState(() => wrongPick = i);
-                  widget.onWrong();
-                }
-              },
-              child: Container(
-                width: 84,
-                constraints: const BoxConstraints(minHeight: 84),
-                padding: const EdgeInsets.all(6),
-                alignment: Alignment.center,
-                decoration: _cellDeco(context,
-                    width: 3, border: done && i == widget.answer ? const Color(0xFF2A9D5C) : (wrongPick == i ? kCoral : null)),
-                child: widget.options[i],
-              ),
-            ))),
+                on: widget.guide && !done && i == widget.answer,
+                child: Opacity(
+                    opacity: widget.faded.contains(i) ? .2 : 1,
+                    child: InkWell(
+                      key: Key('opt-$i'),
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () {
+                        if (done || widget.faded.contains(i)) return;
+                        if (i == widget.answer) {
+                          setState(() => done = true);
+                          widget.onRight();
+                        } else {
+                          setState(() => wrongPick = i);
+                          widget.onWrong();
+                        }
+                      },
+                      child: Container(
+                        width: 84,
+                        constraints: const BoxConstraints(minHeight: 84),
+                        padding: const EdgeInsets.all(6),
+                        alignment: Alignment.center,
+                        decoration: _cellDeco(context,
+                            width: 3,
+                            border: done && i == widget.answer
+                                ? const Color(0xFF2A9D5C)
+                                : (wrongPick == i ? kCoral : null)),
+                        child: widget.options[i],
+                      ),
+                    ))),
         ]),
       ]);
 }
@@ -542,7 +584,10 @@ class CountHeader extends StatelessWidget {
       Container(
         constraints: const BoxConstraints(maxWidth: 420),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: cs.surfaceContainerHighest, border: Border.all(color: cs.outlineVariant, width: 2), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest,
+            border: Border.all(color: cs.outlineVariant, width: 2),
+            borderRadius: BorderRadius.circular(18)),
         child: Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
           for (final t in p.items) SizedBox(width: 44, height: 44, child: Center(child: _pic(t, 40))),
         ]),
@@ -562,7 +607,13 @@ BoxDecoration _cellDeco(BuildContext context, {Color? border, double width = 2, 
 
 /// Patterns, number sequences and odd one out: pick one answer.
 class ChoiceView extends StatefulWidget {
-  const ChoiceView({super.key, required this.puzzle, required this.onRight, required this.onWrong, this.guide = false, this.faded = const {}});
+  const ChoiceView(
+      {super.key,
+      required this.puzzle,
+      required this.onRight,
+      required this.onWrong,
+      this.guide = false,
+      this.faded = const {}});
   final bool guide;
   final Set<int> faded;
   final Puzzle puzzle;
@@ -579,7 +630,8 @@ class _ChoiceViewState extends State<ChoiceView> {
   Widget _cell(Object? v, double size) {
     final english = AppScope.of(context).english;
     if (v is Token) return ShapeView(v, size: size, english: english);
-    return Text(AppScope.of(context).nf(v!), semanticsLabel: '$v', style: TextStyle(fontSize: size * 0.5, fontWeight: FontWeight.w800));
+    return Text(AppScope.of(context).nf(v!),
+        semanticsLabel: '$v', style: TextStyle(fontSize: size * 0.5, fontWeight: FontWeight.w800));
   }
 
   @override
@@ -593,7 +645,8 @@ class _ChoiceViewState extends State<ChoiceView> {
       OddPuzzle q => q.items,
       _ => const <Object>[],
     };
-    final int answer = switch (p) { PatternPuzzle q => q.answer, NumberPuzzle q => q.answer, OddPuzzle q => q.answer, _ => -1 };
+    final int answer =
+        switch (p) { PatternPuzzle q => q.answer, NumberPuzzle q => q.answer, OddPuzzle q => q.answer, _ => -1 };
     return Column(children: [
       if (seq.isNotEmpty)
         Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
@@ -602,11 +655,11 @@ class _ChoiceViewState extends State<ChoiceView> {
               width: 56,
               height: 56,
               alignment: Alignment.center,
-              decoration: v == null
-                  ? _cellDeco(context, border: done ? kGlow : kCoral, width: 3)
-                  : _cellDeco(context),
+              decoration: v == null ? _cellDeco(context, border: done ? kGlow : kCoral, width: 3) : _cellDeco(context),
               child: v == null
-                  ? (done ? _cell(options[answer], 46) : const Text('?', style: TextStyle(fontSize: 28, color: kCoral, fontWeight: FontWeight.w800)))
+                  ? (done
+                      ? _cell(options[answer], 46)
+                      : const Text('?', style: TextStyle(fontSize: 28, color: kCoral, fontWeight: FontWeight.w800)))
                   : _cell(v, 46),
             ),
         ]),
@@ -614,39 +667,41 @@ class _ChoiceViewState extends State<ChoiceView> {
       Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.center, children: [
         for (var i = 0; i < options.length; i++)
           Guided(
-            on: widget.guide && !done && i == answer,
-            child: Opacity(
-            opacity: widget.faded.contains(i) ? .2 : 1,
-            child: InkWell(
-            key: Key('opt-$i'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: () {
-              if (done || widget.faded.contains(i)) return;
-              if (i == answer) {
-                setState(() => done = true);
-                widget.onRight(p is OddPuzzle ? Str.oddExplain(p) : null);
-              } else {
-                setState(() => wrongPick = i);
-                widget.onWrong();
-              }
-            },
-            child: Container(
-              width: 84,
-              constraints: const BoxConstraints(minHeight: 84),
-              padding: const EdgeInsets.all(6),
-              alignment: Alignment.center,
-              decoration: _cellDeco(context,
-                  width: 3,
-                  border: done && i == answer ? const Color(0xFF2A9D5C) : (wrongPick == i ? kCoral : null)),
-              child: switch (options[i]) {
-                Item it => Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(it.emoji, style: const TextStyle(fontSize: 40)),
-                    Text(english ? it.en : it.ta, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                  ]),
-                final o => _cell(o, 64),
-              },
-            ),
-          ))),
+              on: widget.guide && !done && i == answer,
+              child: Opacity(
+                  opacity: widget.faded.contains(i) ? .2 : 1,
+                  child: InkWell(
+                    key: Key('opt-$i'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {
+                      if (done || widget.faded.contains(i)) return;
+                      if (i == answer) {
+                        setState(() => done = true);
+                        widget.onRight(p is OddPuzzle ? Str.oddExplain(p) : null);
+                      } else {
+                        setState(() => wrongPick = i);
+                        widget.onWrong();
+                      }
+                    },
+                    child: Container(
+                      width: 84,
+                      constraints: const BoxConstraints(minHeight: 84),
+                      padding: const EdgeInsets.all(6),
+                      alignment: Alignment.center,
+                      decoration: _cellDeco(context,
+                          width: 3,
+                          border: done && i == answer ? const Color(0xFF2A9D5C) : (wrongPick == i ? kCoral : null)),
+                      child: switch (options[i]) {
+                        Item it => Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text(it.emoji, style: const TextStyle(fontSize: 40)),
+                            Text(english ? it.en : it.ta,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          ]),
+                        final o => _cell(o, 64),
+                      },
+                    ),
+                  ))),
       ]),
     ]);
   }
@@ -654,7 +709,13 @@ class _ChoiceViewState extends State<ChoiceView> {
 
 /// Tap shapes in size order.
 class SizeView extends StatefulWidget {
-  const SizeView({super.key, required this.puzzle, required this.onRight, required this.onWrong, required this.onStep, this.guide = false});
+  const SizeView(
+      {super.key,
+      required this.puzzle,
+      required this.onRight,
+      required this.onWrong,
+      required this.onStep,
+      this.guide = false});
   final bool guide;
   final SizePuzzle puzzle;
   final RightFn onRight;
@@ -669,48 +730,63 @@ class _SizeViewState extends State<SizeView> {
   @override
   Widget build(BuildContext context) {
     final p = widget.puzzle;
-    return Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.end, children: [
-      for (var i = 0; i < p.items.length; i++)
-        Builder(builder: (context) {
-          final pos = p.answer.indexOf(i);
-          final tapped = pos < next;
-          return Guided(
-            on: widget.guide && next < p.answer.length && p.answer[next] == i,
-            child: InkWell(
-            key: Key('size-$i'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: () {
-              if (tapped || next >= p.answer.length) return;
-              if (p.answer[next] == i) {
-                setState(() => next++);
-                if (next == p.answer.length) {
-                  widget.onRight();
-                } else {
-                  widget.onStep();
-                }
-              } else {
-                widget.onWrong();
-              }
-            },
-            child: Container(
-              width: 84,
-              height: 84,
-              decoration: _cellDeco(context, width: 3, border: tapped ? const Color(0xFF2A9D5C) : null),
-              child: Stack(children: [
-                Center(child: ShapeView(p.token, scale: p.items[i], size: 74)),
-                if (tapped)
-                  Positioned(top: 2, right: 8, child: Text('${pos + 1}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
-              ]),
-            ),
-          ));
-        }),
-    ]);
+    return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        children: [
+          for (var i = 0; i < p.items.length; i++)
+            Builder(builder: (context) {
+              final pos = p.answer.indexOf(i);
+              final tapped = pos < next;
+              return Guided(
+                  on: widget.guide && next < p.answer.length && p.answer[next] == i,
+                  child: InkWell(
+                    key: Key('size-$i'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {
+                      if (tapped || next >= p.answer.length) return;
+                      if (p.answer[next] == i) {
+                        setState(() => next++);
+                        if (next == p.answer.length) {
+                          widget.onRight();
+                        } else {
+                          widget.onStep();
+                        }
+                      } else {
+                        widget.onWrong();
+                      }
+                    },
+                    child: Container(
+                      width: 84,
+                      height: 84,
+                      decoration: _cellDeco(context, width: 3, border: tapped ? const Color(0xFF2A9D5C) : null),
+                      child: Stack(children: [
+                        Center(child: ShapeView(p.token, scale: p.items[i], size: 74)),
+                        if (tapped)
+                          Positioned(
+                              top: 2,
+                              right: 8,
+                              child: Text('${pos + 1}',
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+                      ]),
+                    ),
+                  ));
+            }),
+        ]);
   }
 }
 
 /// Move Minnu to the lamp with arrow buttons or swipes.
 class MazeView extends StatefulWidget {
-  const MazeView({super.key, required this.puzzle, required this.onRight, required this.onBump, required this.onStep, this.guide = false});
+  const MazeView(
+      {super.key,
+      required this.puzzle,
+      required this.onRight,
+      required this.onBump,
+      required this.onStep,
+      this.guide = false});
   final bool guide;
   final MazePuzzle puzzle;
   final RightFn onRight;
@@ -755,7 +831,9 @@ class _MazeViewState extends State<MazeView> {
         onPanUpdate: (d) {
           final delta = d.localPosition - start;
           if (delta.distance < 30) return;
-          move(delta.dx.abs() > delta.dy.abs() ? (delta.dx > 0 ? Dir.right : Dir.left) : (delta.dy > 0 ? Dir.down : Dir.up));
+          move(delta.dx.abs() > delta.dy.abs()
+              ? (delta.dx > 0 ? Dir.right : Dir.left)
+              : (delta.dy > 0 ? Dir.down : Dir.up));
           start = d.localPosition;
         },
         child: AspectRatio(
@@ -795,7 +873,11 @@ class _MazeViewState extends State<MazeView> {
       const SizedBox(height: 12),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         _arrow(Dir.left, Icons.arrow_back_rounded),
-        Column(children: [_arrow(Dir.up, Icons.arrow_upward_rounded), const SizedBox(height: 6), _arrow(Dir.down, Icons.arrow_downward_rounded)]),
+        Column(children: [
+          _arrow(Dir.up, Icons.arrow_upward_rounded),
+          const SizedBox(height: 6),
+          _arrow(Dir.down, Icons.arrow_downward_rounded)
+        ]),
         _arrow(Dir.right, Icons.arrow_forward_rounded),
       ]),
     ]);
@@ -804,21 +886,27 @@ class _MazeViewState extends State<MazeView> {
   Widget _arrow(Dir d, IconData icon) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Guided(
-          on: widget.guide && !done && mazeNextDir(widget.puzzle, x, y) == d,
-          child: IconButton.filled(
-          key: Key('dir-${d.name}'),
-          style: IconButton.styleFrom(backgroundColor: kSea, minimumSize: const Size(60, 56)),
-          onPressed: () => move(d),
-          icon: Icon(icon, color: Colors.white, size: 30),
-          tooltip: d.name,
-        )),
+            on: widget.guide && !done && mazeNextDir(widget.puzzle, x, y) == d,
+            child: IconButton.filled(
+              key: Key('dir-${d.name}'),
+              style: IconButton.styleFrom(backgroundColor: kSea, minimumSize: const Size(60, 56)),
+              onPressed: () => move(d),
+              icon: Icon(icon, color: Colors.white, size: 30),
+              tooltip: d.name,
+            )),
       );
 }
 
 /// Mini sudoku with shapes: pick an empty square, then a shape.
 class GridPuzzleView extends StatefulWidget {
   const GridPuzzleView(
-      {super.key, required this.puzzle, required this.onRight, required this.onWrong, required this.onHint, required this.onStep, this.guide = false});
+      {super.key,
+      required this.puzzle,
+      required this.onRight,
+      required this.onWrong,
+      required this.onHint,
+      required this.onStep,
+      this.guide = false});
   final bool guide;
   final GridPuzzle puzzle;
   final RightFn onRight;
@@ -891,7 +979,9 @@ class _GridPuzzleViewState extends State<GridPuzzleView> {
                               alignment: Alignment.center,
                               child: board[y * p.n + x] == null
                                   ? null
-                                  : LayoutBuilder(builder: (c, b) => ShapeView(p.symbols[board[y * p.n + x]!], size: b.maxWidth * 0.8, english: english)),
+                                  : LayoutBuilder(
+                                      builder: (c, b) => ShapeView(p.symbols[board[y * p.n + x]!],
+                                          size: b.maxWidth * 0.8, english: english)),
                             ),
                           ),
                         ),
@@ -906,19 +996,19 @@ class _GridPuzzleViewState extends State<GridPuzzleView> {
       Wrap(spacing: 12, alignment: WrapAlignment.center, children: [
         for (var k = 0; k < p.symbols.length; k++)
           Guided(
-            on: widget.guide && !done && sel != null && p.solution[sel!] == k,
-            child: InkWell(
-            key: Key('sym-$k'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => place(k),
-            child: Container(
-              width: 72,
-              height: 72,
-              decoration: _cellDeco(context, width: 3),
-              alignment: Alignment.center,
-              child: ShapeView(p.symbols[k], size: 60, english: english),
-            ),
-          )),
+              on: widget.guide && !done && sel != null && p.solution[sel!] == k,
+              child: InkWell(
+                key: Key('sym-$k'),
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => place(k),
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: _cellDeco(context, width: 3),
+                  alignment: Alignment.center,
+                  child: ShapeView(p.symbols[k], size: 60, english: english),
+                ),
+              )),
       ]),
     ]);
   }

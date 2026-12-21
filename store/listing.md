@@ -18,7 +18,7 @@ Tamil (79): 5-9 வயதுக் குழந்தைகளுக்கு �
 
 ## Full description (English)
 
-Meet Minnu, a friendly firefly who loves to think! Minnu Puzzles is a logic game for
+Meet Minnu, a friendly bee who loves to think! Minnu Puzzles is a logic game for
 children aged 5 to 9, in Tamil and English. Every question is read aloud, so even
 children who can't read yet can play.
 
@@ -59,7 +59,7 @@ progress on the phone.
 
 ## Full description (Tamil)
 
-மின்னுவைச் சந்தியுங்கள்! யோசிக்க விரும்பும் ஒரு நட்பான மின்மினிப் பூச்சி. மின்னு புதிர்கள்
+மின்னுவைச் சந்தியுங்கள்! யோசிக்க விரும்பும் ஒரு நட்பான தேனீ. மின்னு புதிர்கள்
 5 முதல் 9 வயதுக் குழந்தைகளுக்கான தர்க்க விளையாட்டு, தமிழிலும் ஆங்கிலத்திலும். ஒவ்வொரு
 கேள்வியும் சத்தமாக வாசிக்கப்படும், அதனால் படிக்கத் தெரியாத குழந்தைகளும் விளையாடலாம்.
 

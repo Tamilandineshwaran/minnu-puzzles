@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
@@ -30,7 +28,8 @@ class TopBar extends StatelessWidget {
           ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.t(t), style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800, height: 1.1)),
+            Text(s.t(t),
+                style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800, height: 1.1)),
           ]),
         ),
         _LangChip(label: 'தமிழ்', selected: !s.english, onTap: () => s.setEnglish(false)),
@@ -61,7 +60,8 @@ class _LangChip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
               child: Text(label,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: selected ? const Color(0xFF3A2A00) : Colors.white)),
+                  style:
+                      TextStyle(fontWeight: FontWeight.w700, color: selected ? const Color(0xFF3A2A00) : Colors.white)),
             ),
           ),
         ),
@@ -91,16 +91,19 @@ class Panel extends StatelessWidget {
 
 /// Minnu with a speech bubble: main language large, other language small.
 class Coach extends StatelessWidget {
-  const Coach({super.key, required this.text, this.oops = false, this.hops = 0});
+  const Coach({super.key, required this.text, this.oops = false, this.hops = 0, this.misses = 0});
   final Bi text;
   final bool oops;
   final int hops;
+
+  /// Counts misses, so Minnu wobbles again on each one.
+  final int misses;
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
     final cs = Theme.of(context).colorScheme;
     return Row(children: [
-      HoppingMinnu(hops: hops, oops: oops),
+      HoppingMinnu(hops: hops, oops: oops, misses: misses),
       const SizedBox(width: 10),
       Expanded(
         child: Container(
@@ -136,7 +139,8 @@ class RankCard extends StatelessWidget {
     final r = rankFor(s.totalStars);
     return Row(children: [
       Container(
-        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x99FFD84D), Color(0x00FFD84D)])),
+        decoration: const BoxDecoration(
+            shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x99FFD84D), Color(0x00FFD84D)])),
         child: const MinnuView(size: 60),
       ),
       const SizedBox(width: 10),
@@ -150,7 +154,8 @@ class RankCard extends StatelessWidget {
               tween: Tween(begin: 0, end: r.progress),
               duration: const Duration(milliseconds: 900),
               curve: Curves.easeOutCubic,
-              builder: (context, v, child) => LinearProgressIndicator(value: v, minHeight: 14, color: kCoral, backgroundColor: cs.outlineVariant),
+              builder: (context, v, child) =>
+                  LinearProgressIndicator(value: v, minHeight: 14, color: kCoral, backgroundColor: cs.outlineVariant),
             ),
           ),
           const SizedBox(height: 2),
@@ -184,7 +189,8 @@ class WeekLamps extends StatelessWidget {
               child: ColorFiltered(
                 colorFilter: on
                     ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-                    : const ColorFilter.matrix([.33, .33, .33, 0, 0, .33, .33, .33, 0, 0, .33, .33, .33, 0, 0, 0, 0, 0, 1, 0]),
+                    : const ColorFilter.matrix(
+                        [.33, .33, .33, 0, 0, .33, .33, .33, 0, 0, .33, .33, .33, 0, 0, 0, 0, 0, 1, 0]),
                 child: const Text('🪔', style: TextStyle(fontSize: 22)),
               ),
             ),
@@ -195,21 +201,17 @@ class WeekLamps extends StatelessWidget {
   }
 }
 
-/// Minnu that hops each time [hops] changes.
+/// Minnu that cheers each time [hops] changes and wobbles each time [misses] does.
 class HoppingMinnu extends StatelessWidget {
-  const HoppingMinnu({super.key, required this.hops, this.size = 64, this.oops = false});
+  const HoppingMinnu({super.key, required this.hops, this.size = 64, this.oops = false, this.misses = 0});
   final int hops;
   final double size;
   final bool oops;
+  final int misses;
   @override
-  Widget build(BuildContext context) {
-    final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return TweenAnimationBuilder<double>(
-      key: ValueKey(hops),
-      tween: Tween(begin: still ? 1 : 0, end: 1),
-      duration: const Duration(milliseconds: 600),
-      builder: (_, t, child) => Transform.translate(offset: Offset(0, -14 * sin(t * pi)), child: child),
-      child: MinnuView(size: size, oops: oops),
-    );
-  }
+  Widget build(BuildContext context) => MinnuView(
+        size: size,
+        mood: oops ? MinnuMood.oops : (hops > 0 ? MinnuMood.cheer : MinnuMood.happy),
+        pulse: hops + misses,
+      );
 }

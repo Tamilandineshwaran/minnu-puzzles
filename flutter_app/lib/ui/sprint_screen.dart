@@ -25,7 +25,7 @@ class SprintScreen extends StatefulWidget {
 class _SprintScreenState extends State<SprintScreen> {
   late Gen g;
   late Puzzle puzzle;
-  int index = 0, correct = 0, score = 0, combo = 0, hops = 0;
+  int index = 0, correct = 0, score = 0, combo = 0, hops = 0, misses = 0;
   int msLeft = kSprintSeconds * 1000;
   bool over = false, newBest = false, oops = false;
   RoundReward? reward;
@@ -113,7 +113,10 @@ class _SprintScreenState extends State<SprintScreen> {
     Sfx.oops(AppScope.of(context).sound);
     wrongs++;
     if (wrongs == 2 && optionCount(puzzle) > 2) {
-      faded.add([for (var i = 0; i < optionCount(puzzle); i++) if (i != answerOf(puzzle)) i].first);
+      faded.add([
+        for (var i = 0; i < optionCount(puzzle); i++)
+          if (i != answerOf(puzzle)) i
+      ].first);
       msg = Str.hintFade;
     } else if (wrongs >= 3) {
       guide = true;
@@ -122,6 +125,7 @@ class _SprintScreenState extends State<SprintScreen> {
     setState(() {
       combo = 0;
       oops = true;
+      misses++;
       coach = msg;
     });
   }
@@ -153,11 +157,15 @@ class _SprintScreenState extends State<SprintScreen> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: LinearProgressIndicator(
-                  value: msLeft / (kSprintSeconds * 1000), minHeight: 14, color: kGlow, backgroundColor: Colors.white24),
+                  value: msLeft / (kSprintSeconds * 1000),
+                  minHeight: 14,
+                  color: kGlow,
+                  backgroundColor: Colors.white24),
             ),
           ),
           const SizedBox(width: 8),
-          Text('${(msLeft / 1000).ceil()}s', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+          Text('${(msLeft / 1000).ceil()}s',
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(width: 8),
           _chip('⚡ $score', const Key('sprint-score')),
           if (combo >= 2) ...[const SizedBox(width: 6), _chip('✨ x$combo', const Key('combo'))],
@@ -167,9 +175,16 @@ class _SprintScreenState extends State<SprintScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(s.t(ask), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.15)),
           const SizedBox(height: 14),
-          puzzleView(puzzle, index, guide: guide, faded: faded, onRight: _right, onWrong: _wrong, onStep: () => Sfx.step(s.sound), onBump: () => _wrong(Str.wall), onHint: () {}),
+          puzzleView(puzzle, index,
+              guide: guide,
+              faded: faded,
+              onRight: _right,
+              onWrong: _wrong,
+              onStep: () => Sfx.step(s.sound),
+              onBump: () => _wrong(Str.wall),
+              onHint: () {}),
           const SizedBox(height: 16),
-          Coach(text: coach, oops: oops, hops: hops),
+          Coach(text: coach, oops: oops, hops: hops, misses: misses),
         ]),
       ),
     ];
@@ -197,7 +212,8 @@ class _SprintScreenState extends State<SprintScreen> {
           Text('${s.t(Str.solved)}: $correct'),
           if (r.sticker != null) ...[
             const SizedBox(height: 8),
-            Text('${r.sticker!.emoji}  ${s.t(Str.newSticker)} ${s.english ? r.sticker!.en : r.sticker!.ta}', style: const TextStyle(fontSize: 18)),
+            Text('${r.sticker!.emoji}  ${s.t(Str.newSticker)} ${s.english ? r.sticker!.en : r.sticker!.ta}',
+                style: const TextStyle(fontSize: 18)),
           ],
           const SizedBox(height: 12),
           const RankCard(),

@@ -158,23 +158,49 @@ function shapeName(tok) {
   const s = L.SHAPES.find((x) => x.id === tok.shape), c = L.COLORS.find((x) => x.id === tok.color);
   return S.lang ? `${c.en} ${s.en}` : `${c.ta} ${s.ta}`;
 }
-// Minnu the firefly: original character
+// Minnu the bee, the game's own original character. mood: 'happy' (resting), 'cheer' (a right answer), 'oops' (a miss:
+// worried brows but still smiling a little, to encourage). The same drawing is in the Flutter
+// app (ui/art.dart) and in tool/make_icon.py, so the icon and the game match.
+let minnuUid = 0;
 function minnu(size = 120, mood = 'happy', id = '') {
-  const mouth = mood === 'oops' ? '<path d="M53 66 Q60 61 67 66" stroke="#3a2a00" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    : '<path d="M52 63 Q60 72 68 63" stroke="#3a2a00" stroke-width="3" fill="none" stroke-linecap="round"/>';
-  return `<svg ${id ? `id="${id}"` : ''} class="mn" viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="Minnu the firefly"><g class="bob">
-  <circle class="glow" cx="60" cy="88" r="30" fill="#ffd84d" opacity=".55"/>
-  <ellipse class="wing wl" cx="34" cy="48" rx="20" ry="13" fill="#d9f4ff" stroke="#7cc6e6" stroke-width="2" transform="rotate(-25 34 48)"/>
-  <ellipse class="wing wr" cx="86" cy="48" rx="20" ry="13" fill="#d9f4ff" stroke="#7cc6e6" stroke-width="2" transform="rotate(25 86 48)"/>
-  <ellipse cx="60" cy="86" rx="20" ry="22" fill="#ffe680" stroke="#e2a400" stroke-width="3"/>
-  <path d="M44 80 H76 M43 90 H77" stroke="#e2a400" stroke-width="3"/>
-  <circle cx="60" cy="56" r="22" fill="#ff8a5c" stroke="#c94a2f" stroke-width="3"/>
-  <path d="M50 36 Q44 18 36 16 M70 36 Q76 18 84 16" stroke="#3a2a00" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <circle cx="36" cy="16" r="5" fill="#ffd84d"/><circle cx="84" cy="16" r="5" fill="#ffd84d"/>
-  <g class="eyes"><circle cx="52" cy="53" r="6" fill="#fff"/><circle cx="68" cy="53" r="6" fill="#fff"/>
-  <circle cx="53" cy="54" r="3.4" fill="#1d2b2a"/><circle cx="69" cy="54" r="3.4" fill="#1d2b2a"/></g>
-  <circle cx="45" cy="62" r="3" fill="#ff5c8a" opacity=".6"/><circle cx="75" cy="62" r="3" fill="#ff5c8a" opacity=".6"/>
-  ${mouth}</g></svg>`;
+  const u = 'mn' + (++minnuUid), ink = '#3b2a1a';
+  const eyes = mood === 'cheer'
+    ? `<path d="M46 51 Q51 44 56 51 M64 51 Q69 44 74 51" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
+    : `<g class="eyes"><ellipse cx="51" cy="50" rx="4.6" ry="6.2" fill="${ink}"/><ellipse cx="69" cy="50" rx="4.6" ry="6.2" fill="${ink}"/>
+       <circle cx="52.6" cy="47.4" r="1.7" fill="#fff"/><circle cx="70.6" cy="47.4" r="1.7" fill="#fff"/></g>`;
+  const brows = mood === 'oops' ? `<path d="M45 41.5 L55 39 M75 41.5 L65 39" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>` : '';
+  const mouth = mood === 'cheer'
+    ? `<path d="M51 58 Q60 71 69 58 Z" fill="#7a2e1e"/><path d="M55 63.5 Q60 67 65 63.5 Q60 69.5 55 63.5Z" fill="#ff7a7a"/>`
+    : mood === 'oops'
+      ? `<path d="M54 62 Q57 60 60 62 Q63 64 66 62" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+      : `<path d="M53 59 Q60 66 67 59" stroke="${ink}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+  const arms = mood === 'cheer'
+    ? `<path d="M41 78 Q34 72 31 63 M79 78 Q86 72 89 63" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : `<path d="M40 80 Q35 85 36 90 M80 80 Q85 85 84 90" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const spark = (x, y, r) => `<path class="spark" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="#ffe066"/>`;
+  return `<svg ${id ? `id="${id}"` : ''} class="mn ${mood}" viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="Minnu the bee">
+  <defs><radialGradient id="${u}g"><stop offset="0" stop-color="#ffe680" stop-opacity=".9"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></radialGradient>
+  <clipPath id="${u}c"><ellipse cx="60" cy="82" rx="22" ry="23"/></clipPath>
+  <linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd95a"/><stop offset="1" stop-color="#f5b82e"/></linearGradient></defs>
+  <g class="bob"><g class="react">
+  <circle class="glow" cx="60" cy="90" r="34" fill="url(#${u}g)"/>
+  <g class="wing wl"><ellipse cx="29" cy="49" rx="19" ry="11.5" fill="#ffffff" fill-opacity=".85" stroke="#9ad4f0" stroke-width="2" transform="rotate(-35 29 49)"/>
+    <ellipse cx="31" cy="66" rx="12" ry="7.5" fill="#ffffff" fill-opacity=".8" stroke="#9ad4f0" stroke-width="2" transform="rotate(-12 31 66)"/></g>
+  <g class="wing wr"><ellipse cx="91" cy="49" rx="19" ry="11.5" fill="#ffffff" fill-opacity=".85" stroke="#9ad4f0" stroke-width="2" transform="rotate(35 91 49)"/>
+    <ellipse cx="89" cy="66" rx="12" ry="7.5" fill="#ffffff" fill-opacity=".8" stroke="#9ad4f0" stroke-width="2" transform="rotate(12 89 66)"/></g>
+  ${arms}
+  <ellipse cx="60" cy="82" rx="22" ry="23" fill="#ffc83d"/>
+  <g clip-path="url(#${u}c)"><rect x="30" y="76" width="60" height="7" fill="${ink}"/><rect x="30" y="90" width="60" height="7" fill="${ink}"/></g>
+  <circle cx="60" cy="104" r="4.5" fill="#fff6c2"/>
+  <path d="M51 31 Q46 18 40 13 M69 31 Q74 18 80 13" stroke="${ink}" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+  <circle cx="40" cy="13" r="4.5" fill="#ffb300"/><circle cx="80" cy="13" r="4.5" fill="#ffb300"/>
+  <circle cx="60" cy="50" r="24" fill="url(#${u}h)"/>
+  <ellipse cx="52" cy="38" rx="8" ry="4" fill="#fff" fill-opacity=".35" transform="rotate(-20 52 38)"/>
+  ${brows}${eyes}
+  <ellipse cx="42.5" cy="58" rx="4.2" ry="2.7" fill="#ff8a80" fill-opacity=".75"/><ellipse cx="77.5" cy="58" rx="4.2" ry="2.7" fill="#ff8a80" fill-opacity=".75"/>
+  ${mouth}
+  ${mood === 'cheer' ? spark(18, 30, 6) + spark(102, 26, 5) + spark(100, 84, 4) : ''}
+  </g></g></svg>`;
 }
 const LAMP = '<svg viewBox="0 0 100 100" width="80%" height="80%" aria-label="lamp"><path d="M20 62 Q50 92 80 62 Z" fill="#c97b1e"/><path d="M50 18 Q64 38 50 52 Q36 38 50 18Z" fill="#ff9b2f"/><path d="M50 30 Q56 40 50 48 Q44 40 50 30Z" fill="#ffe680"/><rect x="40" y="56" width="20" height="6" fill="#8a4f10"/></svg>';
 function turnSVG(cells, color) {
@@ -427,7 +453,7 @@ function header(ask) {
 function coach(pair, mood, quiet) {
   $('#msg').textContent = tx(pair);
   if (!quiet) say(tx(pair));
-  $('#mn').innerHTML = minnu(64, mood);
+  $('#mn').innerHTML = minnu(64, mood === 'happy' ? 'cheer' : mood);
   const m = $('#mn'); m.classList.remove('hop'); void m.offsetWidth; if (mood === 'happy') m.classList.add('hop');
 }
 const PICK_TYPES = ['pattern', 'number', 'odd', 'turn', 'count', 'balance', 'kolam'];
