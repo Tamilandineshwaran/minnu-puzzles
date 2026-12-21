@@ -7,6 +7,7 @@ import '../l10n/strings.dart';
 import '../logic/models.dart';
 import '../logic/rewards.dart';
 import '../services/ad_free.dart';
+import '../services/links.dart';
 import 'common.dart';
 import 'theme.dart';
 
@@ -105,6 +106,12 @@ class _ParentsScreenState extends State<ParentsScreen> {
                     const RemoveAdsCard(),
                     const SizedBox(height: 12),
                     Text(s.t(Str.privacy)),
+                    TextButton.icon(
+                      key: const Key('privacy-link'),
+                      onPressed: openPrivacyPolicy,
+                      icon: const Icon(Icons.open_in_new),
+                      label: Text(s.t(Str.privacyLink)),
+                    ),
                     const SizedBox(height: 12),
                     OutlinedButton(key: const Key('reset'), onPressed: s.resetProgress, child: Text(s.t(Str.reset))),
                   ])

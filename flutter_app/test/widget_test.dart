@@ -20,6 +20,7 @@ import 'package:minnu_puzzles/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:minnu_puzzles/services/ads.dart';
 import 'package:minnu_puzzles/services/ad_free.dart';
+import 'package:minnu_puzzles/services/links.dart';
 import 'package:minnu_puzzles/ui/home_screen.dart';
 import 'package:minnu_puzzles/ui/result_screen.dart';
 
@@ -182,6 +183,28 @@ void main() {
     await tester.tap(find.byKey(const Key('fest-deepavali')));
     await tester.pump();
     expect(s.festival, Festival.deepavali);
+  });
+
+  testWidgets('the privacy policy opens from the parents area, only after the grown-ups question', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    final opened = <Uri>[];
+    openLink = (u) async {
+      opened.add(u);
+      return true;
+    };
+    await tester.pumpWidget(host(s, const ParentsScreen()));
+    expect(find.byKey(const Key('privacy-link')), findsNothing);
+    final q = tester.widget<Text>(find.byKey(const Key('gate-q'))).data!;
+    final nums = RegExp(r'(\d+) \+ (\d+)').firstMatch(q)!;
+    await tester.enterText(find.byKey(const Key('gate-answer')), '${int.parse(nums[1]!) + int.parse(nums[2]!)}');
+    await tester.tap(find.byKey(const Key('gate-open')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('privacy-link')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('privacy-link')));
+    await tester.pump();
+    expect(opened, [Uri.parse(kPrivacyPolicyUrl)]);
   });
 
   testWidgets('number puzzles show Tamil numerals when switched on', (tester) async {

@@ -65,6 +65,9 @@ Play Console > Create app:
 
 - **Privacy policy:** fill in `store/privacy_policy.md`, host it on a public page
   (dbsventures.in or a Google Site) and paste the link.
+  The app links to it from the parents area (`kPrivacyPolicyUrl` in
+  `flutter_app/lib/services/links.dart`); change that address if the page moves, and make
+  sure the page is public before release.
 - **App access:** all functionality available; reviewers' hint: "the parents' area asks a simple sum".
 - **Ads:** Yes, the app contains ads.
 - **Advertising ID:** No (the app removes the AD_ID permission).

@@ -27,6 +27,7 @@ class Str {
     'விளையாட இணையம் தேவையில்லை. இணையம் இருக்கும்போது, Google AdMob குழந்தைகளுக்கு ஏற்ற விளம்பரங்களைக் காட்டும்: G மதிப்பீடு, தனிப்பயனாக்கம் இல்லை, விளம்பர ID இல்லை. விளம்பரங்கள் மெனு திரைகளிலும் சுற்றுகளுக்கு இடையிலும் மட்டும், புதிரின் நடுவில் ஒருபோதும் இல்லை. முன்னேற்றம் இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.',
     'Games work without internet. When online, the app shows child-safe ads from Google AdMob: rated G, never personalised, no advertising ID. Ads sit on menu screens and between rounds, never in the middle of a puzzle. Progress is saved on this device only.'
   );
+  static const privacyLink = ('தனியுரிமைக் கொள்கை', 'Privacy policy');
   static const bonus = ('🎬 கூடுதல் ஸ்டிக்கர் (சிறிய விளம்பரம்)', '🎬 Bonus sticker (short ad)');
   static const bonusTitle = ('இது ஒரு விளம்பரம்', 'This is an ad');
   static const bonusText = ('ஒரு சிறிய வீடியோ விளம்பரம் வரும். முடிந்ததும் உனக்கு ஒரு கூடுதல் ஸ்டிக்கர்!', 'A short video ad will play. When it ends, you get a bonus sticker!');

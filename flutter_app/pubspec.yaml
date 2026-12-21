@@ -16,6 +16,7 @@ dependencies:
   in_app_purchase: ^3.3.2      # one-time "remove ads" purchase in the parents area
   in_app_purchase_android: ^0.5.5
   in_app_update: ^5.0.0
+  url_launcher: ^6.3.0         # opens the privacy policy from the parents area (behind the grown-ups question)
 
 dev_dependencies:
   flutter_test:
