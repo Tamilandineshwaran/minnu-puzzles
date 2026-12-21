@@ -234,7 +234,7 @@ class _MinnuPainter extends CustomPainter {
             .createShader(Rect.fromCircle(center: const Offset(60, 90), radius: 34)),
     );
 
-    // wings flap fast when cheering, slowly when sorry
+    // wings on Minnu's back, beside the body; they flap fast when cheering, slowly when sorry
     final secs = (t ?? 0) * 4 + (r ?? 0) * 1.4;
     final period = face == MinnuMood.cheer && r != null
         ? .24
@@ -245,13 +245,13 @@ class _MinnuPainter extends CustomPainter {
     final wingFill = f(0xD9FFFFFF), wingLine = st(const Color(0xFF9AD4F0), 2);
     void wing(double side) {
       c.save();
-      final ox = 60 - 12 * side;
-      c.translate(ox, 54);
+      final ox = 60 - 14 * side;
+      c.translate(ox, 82);
       c.scale(1, flap);
-      c.translate(-ox, -54);
+      c.translate(-ox, -82);
       for (final w in [
-        (Offset(60 - 31 * side, 49), 38.0, 23.0, -35.0),
-        (Offset(60 - 29 * side, 66), 24.0, 15.0, -12.0),
+        (Offset(60 - 31 * side, 74), 38.0, 21.0, 22.0),
+        (Offset(60 - 27 * side, 92), 24.0, 14.0, -18.0),
       ]) {
         c.save();
         c.translate(w.$1.dx, w.$1.dy);

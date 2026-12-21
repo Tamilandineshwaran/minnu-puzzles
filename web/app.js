@@ -184,10 +184,10 @@ function minnu(size = 120, mood = 'happy', id = '') {
   <linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd95a"/><stop offset="1" stop-color="#f5b82e"/></linearGradient></defs>
   <g class="bob"><g class="react">
   <circle class="glow" cx="60" cy="90" r="34" fill="url(#${u}g)"/>
-  <g class="wing wl"><ellipse cx="29" cy="49" rx="19" ry="11.5" fill="#ffffff" fill-opacity=".85" stroke="#9ad4f0" stroke-width="2" transform="rotate(-35 29 49)"/>
-    <ellipse cx="31" cy="66" rx="12" ry="7.5" fill="#ffffff" fill-opacity=".8" stroke="#9ad4f0" stroke-width="2" transform="rotate(-12 31 66)"/></g>
-  <g class="wing wr"><ellipse cx="91" cy="49" rx="19" ry="11.5" fill="#ffffff" fill-opacity=".85" stroke="#9ad4f0" stroke-width="2" transform="rotate(35 91 49)"/>
-    <ellipse cx="89" cy="66" rx="12" ry="7.5" fill="#ffffff" fill-opacity=".8" stroke="#9ad4f0" stroke-width="2" transform="rotate(12 89 66)"/></g>
+  <g class="wing wl"><ellipse cx="29" cy="74" rx="19" ry="10.5" fill="#ffffff" fill-opacity=".85" stroke="#9ad4f0" stroke-width="2" transform="rotate(22 29 74)"/>
+    <ellipse cx="33" cy="92" rx="12" ry="7" fill="#ffffff" fill-opacity=".8" stroke="#9ad4f0" stroke-width="2" transform="rotate(-18 33 92)"/></g>
+  <g class="wing wr"><ellipse cx="91" cy="74" rx="19" ry="10.5" fill="#ffffff" fill-opacity=".85" stroke="#9ad4f0" stroke-width="2" transform="rotate(-22 91 74)"/>
+    <ellipse cx="87" cy="92" rx="12" ry="7" fill="#ffffff" fill-opacity=".8" stroke="#9ad4f0" stroke-width="2" transform="rotate(18 87 92)"/></g>
   ${arms}
   <ellipse cx="60" cy="82" rx="22" ry="23" fill="#ffc83d"/>
   <g clip-path="url(#${u}c)"><rect x="30" y="76" width="60" height="7" fill="${ink}"/><rect x="30" y="90" width="60" height="7" fill="${ink}"/></g>
