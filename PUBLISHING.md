@@ -17,7 +17,7 @@ cd ~/development/minnu-puzzles
 bash tool/build_release_mac.sh --build-number 1 --keystore ~/keys/upload-keystore.jks
 ```
 
-- It asks for the keystore password in Terminal, pulls the newest code, runs the 44 tests,
+- It asks for the keystore password in Terminal, pulls the newest code, runs the 45 tests,
   builds, and puts `minnu-puzzles-build-1.aab` on your Desktop.
 - **Launch check:** start an emulator first (Android Studio > Device Manager). The script then
   installs the bundle the way Play does and stops with a warning if the app closes. Don't upload
@@ -74,3 +74,15 @@ sells `no_ads`). Add testers under Settings > License testing to buy it without 
 
 See the AdMob steps in README.md ("Ads"). Real ads are limited until the app is public on Play
 and linked in AdMob.
+
+## 8. Forced updates for important releases
+
+The app asks Google Play at start-up (and whenever it comes back to the front) whether a newer
+version exists. If that release has an update priority of 4 or 5, Play's full-screen
+"Update now" screen appears and the child can't play until it installs. Priorities 0 to 3
+never interrupt play. It only works for copies installed from Google Play and only online,
+so an offline child keeps playing until the next time they're online.
+
+Every release starts at priority 0. To force one, upload it as usual, then run
+`tool/set_update_priority.py` (setup steps are at the top of that file; it needs a Google
+Cloud service account with release rights on this app). Play Console's screens can't set it.

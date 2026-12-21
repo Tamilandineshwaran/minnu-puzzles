@@ -106,7 +106,7 @@ Needs the free Flutter SDK (3.27 or newer; tested with 3.50.3) and Android Studi
 ```sh
 cd flutter_app
 flutter pub get
-flutter test            # 44 tests
+flutter test            # 45 tests
 flutter run             # phone with USB debugging on, or an emulator
 flutter build appbundle # for Play
 ```
@@ -132,7 +132,8 @@ It still works; the code keeps material.dart so older Flutter versions can build
 flutter_app/lib/
   main.dart            app start
   app_state.dart       language, sound, stars, stickers, garden, day log, settings (shared_preferences)
-  services/            ads.dart (child-safe AdMob), ad_free.dart (remove-ads purchase)
+  services/            ads.dart (child-safe AdMob), ad_free.dart (remove-ads purchase),
+                       updates.dart (Google Play forced updates for priority 4-5 releases)
   l10n/strings.dart    every text as a (Tamil, English) pair
   logic/               pure Dart: models, data, puzzle generators, rewards (stickers, ranks, daily mix)
   ui/                  screens, confetti, sounds, drawn art (Minnu, shapes, lamp are painted in code)

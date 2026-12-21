@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_state.dart';
 import 'services/ad_free.dart';
 import 'services/ads.dart';
+import 'services/updates.dart';
 import 'ui/home_screen.dart';
 import 'ui/theme.dart';
 
@@ -25,6 +26,8 @@ Future<void> main() async {
     unawaited(adFree.init());
   }
   runApp(MinnuApp(state: state, observers: [if (ads != null) StartAdsOnFirstVisit(ads)]));
+  // Google Play's forced update for important releases (see services/updates.dart).
+  ForcedUpdates.instance.start();
 }
 
 class MinnuApp extends StatelessWidget {
