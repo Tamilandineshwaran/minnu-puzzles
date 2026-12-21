@@ -8,13 +8,14 @@ with Kutti). It can never change after the first upload.
 
 ## 1. Build the signed bundle on your Mac mini
 
-You already have everything from the Kutti app: Flutter, Android Studio, `gh`, and your upload
-keystore (for example `~/keys/upload-keystore.jks`). One upload key can sign all your apps.
+You already have Flutter, Android Studio and `gh` from the Kutti app. Minnu has its own upload
+key: `~/keys/minnu-upload.jks`, alias `upload`. Keep it and its password safe (a password
+manager is good); Play App Signing ties every Minnu upload to this key.
 
 ```
 gh repo clone Tamilandineshwaran/minnu-puzzles ~/development/minnu-puzzles   # first time only
 cd ~/development/minnu-puzzles
-bash tool/build_release_mac.sh --build-number 1 --keystore ~/keys/upload-keystore.jks
+bash tool/build_release_mac.sh --build-number 1 --keystore ~/keys/minnu-upload.jks
 ```
 
 - It asks for the keystore password in Terminal, pulls the newest code, runs the 45 tests,
@@ -34,11 +35,11 @@ app closes at launch). Private repos use your free GitHub Actions minutes; one r
 roughly 15 to 25 minutes of them.
 
 Once, add four repository secrets (GitHub > minnu-puzzles > Settings > Secrets and variables >
-Actions > New repository secret), the same ones as the Kutti app:
+Actions > New repository secret):
 
 | Name | Value |
 | --- | --- |
-| `UPLOAD_KEYSTORE_BASE64` | output of `base64 -i ~/keys/upload-keystore.jks` (macOS) |
+| `UPLOAD_KEYSTORE_BASE64` | output of `base64 -i ~/keys/minnu-upload.jks` (macOS) |
 | `UPLOAD_STORE_PASSWORD` | the keystore password |
 | `UPLOAD_KEY_PASSWORD` | the key password |
 | `UPLOAD_KEY_ALIAS` | `upload` |

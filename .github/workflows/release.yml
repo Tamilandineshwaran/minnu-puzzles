@@ -11,7 +11,7 @@ name: Release bundle
 #   UPLOAD_STORE_PASSWORD    the keystore password
 #   UPLOAD_KEY_PASSWORD      the key password
 #   UPLOAD_KEY_ALIAS         the key alias (for example: upload)
-# The same upload key as Tamil Alphabets with Kutti works. Without the secrets the
+# Minnu's own upload key (~/keys/minnu-upload.jks on the Mac, alias upload). Without the secrets the
 # bundle is built unsigned: it proves the build works but Play won't take it.
 #
 # AdMob ids are optional repository variables (Settings > Secrets and variables >

@@ -4,12 +4,12 @@
 # checks that the app opens.
 #
 # Run from the minnu-puzzles repo folder:
-#   bash tool/build_release_mac.sh --build-number 1 --keystore ~/keys/upload-keystore.jks
+#   bash tool/build_release_mac.sh --build-number 1 --keystore ~/keys/minnu-upload.jks
 #
 # Options:
 #   --build-number N   Play version code. Start at 1; every new upload needs a higher number.
-#   --keystore PATH    Your upload keystore (.jks). The one you made for Tamil Alphabets
-#                      with Kutti works here too. Never put it in the repo.
+#   --keystore PATH    Minnu's upload keystore (default ~/keys/minnu-upload.jks).
+#                      Never put it in the repo.
 #   --alias NAME       Key alias inside the keystore (default: upload).
 #   --skip-tests       Skip `flutter test` (not recommended).
 #   --skip-launch      Skip the emulator launch check.
@@ -27,7 +27,7 @@
 set -euo pipefail
 
 BUILD_NUMBER=""
-KEYSTORE=""
+KEYSTORE="$HOME/keys/minnu-upload.jks"
 ALIAS="upload"
 SKIP_TESTS=0
 SKIP_LAUNCH=0
