@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -5,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.yourname.minnu_puzzles"
+    namespace = "com.dineshwaran.minnupuzzles"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,9 +17,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        // CHANGE ME: your own reverse domain. Play never lets you change it after the first upload.
-        applicationId = "com.yourname.minnu_puzzles"
+        // Play never lets this change after the first upload. Same pattern as
+        // Tamil Alphabets with Kutti (com.dineshwaran.poonthottam).
+        applicationId = "com.dineshwaran.minnupuzzles"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = maxOf(flutter.minSdkVersion, 24) // the ads SDK needs Android 7 or newer
@@ -36,11 +38,28 @@ android {
                 ?: "ca-app-pub-3940256099942544~3347511713"
     }
 
+    // Release signing reads android/key.properties, which stays out of git.
+    // tool/build_release_mac.sh writes it while it builds and deletes it after.
+    val keyProps = Properties().apply {
+        val f = rootProject.file("key.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    signingConfigs {
+        if (keyProps.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Your upload key when key.properties is there; otherwise the debug key,
+            // so `flutter run --release` still works (Play rejects debug-signed bundles).
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             // Shrinks the app. proguard-rules.pro keeps the classes the ads SDK
             // loads by name at launch; without them release builds close at once.
             isMinifyEnabled = true

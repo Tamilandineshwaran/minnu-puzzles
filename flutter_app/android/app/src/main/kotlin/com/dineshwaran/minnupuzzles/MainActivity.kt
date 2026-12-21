@@ -1,4 +1,4 @@
-package com.yourname.minnu_puzzles
+package com.dineshwaran.minnupuzzles
 
 import io.flutter.embedding.android.FlutterActivity
 

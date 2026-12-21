@@ -111,9 +111,9 @@ flutter run             # phone with USB debugging on, or an emulator
 flutter build appbundle # for Play
 ```
 
-CHANGE ME before the first Play upload:
-- `android/app/build.gradle.kts`: `applicationId = "com.yourname.minnu_puzzles"` (and `namespace`).
-  Pick your own reverse domain. Play never lets you change it after the first upload.
+Before the first Play upload:
+- App ID is `com.dineshwaran.minnupuzzles` (in `android/app/build.gradle.kts`). Play never lets it
+  change after the first upload. To publish, follow `PUBLISHING.md`.
 - App label is already `Minnu Puzzles` in `android/app/src/main/AndroidManifest.xml`.
 - App icon: Minnu, drawn by `python3 tool/make_icon.py` (also makes `store/icon-512.png` and
   `store/feature-graphic.png`). Run it again after changing the drawing.
