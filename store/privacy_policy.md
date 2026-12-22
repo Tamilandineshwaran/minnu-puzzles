@@ -1,38 +1,74 @@
-# Privacy policy: Minnu Puzzles (draft)
+# Privacy policy: Minnu Puzzles (மின்னு புதிர்கள்)
 
-Draft for you to check, ideally with a lawyer for India's DPDP rules, before you publish it.
-Fill in the parts in [brackets].
+Source text for the published policy page. Keep the two the same. Last updated 22 December 2026.
 
-Last updated: [date]
+Minnu Puzzles collects no personal information itself. It is free, and it shows family-safe ads
+from Google AdMob that are never personalised. A grown-up can remove the ads with a one-time
+purchase through Google Play.
 
-Minnu Puzzles ("the app") is made by [your name or business], [contact email].
+Minnu Puzzles is a free logic puzzle game in Tamil and English for children aged 5 to 9,
+published on Google Play by DBS Ventures.
 
-## What the app keeps
+## What the app itself collects
+Nothing. The app has no account, no sign-in, no analytics, no crash reporting of its own and no
+tracking. We, the publisher, never receive any information about children or adults.
 
-The app keeps your child's progress (stars, stickers, settings and a day-by-day count of
-puzzles played) on the phone only. It has no accounts and asks for no names, photos,
-contacts or location. We do not receive this information.
+## What stays on the phone
+The app saves your child's progress (stars, stickers, the sticker garden, Brain Sprint best score
+and a day-by-day count of puzzles played), the grown-up settings, and whether the ad-free
+version was bought, on the phone itself. This never leaves the phone. You can erase it at any
+time with the reset button in the parents' area, or by uninstalling the app.
+
+## Voice
+Questions are read aloud by the text-to-speech voice installed on the phone. The app passes it
+only the text to say. The app does not use the microphone or the camera.
 
 ## Ads
+The app is free, with every puzzle world open, and is paid for by ads from Google AdMob. A small
+banner shows on the menu screens (home, journey map and sticker garden). A full-screen ad can
+show between rounds, at most once every 3 finished rounds and never in the first minutes of
+play. Ads never show in the middle of a puzzle.
 
-The app shows ads from Google AdMob to pay for itself. Every ad request is marked as
-directed to children, asks only for ads rated G, and asks for non-personalised ads.
-The app does not use the Android advertising ID. Google's ads SDK may still process
-some data to show and measure ads and to prevent fraud, such as the IP address,
-device type and app interactions. See Google's policy: https://policies.google.com/privacy
+A child can choose to watch a short video ad for a bonus sticker. A screen labelled as an ad asks
+first, and the sticker comes when the video ends.
 
-Ads appear only on menu screens and between rounds. A short video ad plays only when
-the child chooses it and says yes on a screen marked as an ad.
+Every ad request is marked as coming from a child. This means ads are never personalised and
+there is no remarketing, only ads rated for general audiences (G) are shown, and the app does
+not use the phone's advertising ID.
 
-## Purchases
+To show and count ads, and to prevent fraud, Google's Mobile Ads SDK collects and shares with
+Google the phone's IP address (which can show a rough location), ad views and taps, crash and
+performance information, and an app-specific device identifier (the app set ID). This data is
+encrypted in transit. Google handles it under its own policies:
+https://policies.google.com/technologies/partner-sites and https://policies.google.com/privacy.
+We do not receive this data and cannot use it to identify anyone.
 
-The one-time "Remove ads" purchase is handled by Google Play. We do not see card or
-payment details.
+Ads load only when the phone is online. The puzzles work offline.
+
+## Removing ads
+A grown-up can turn off every ad with a one-time purchase in the parents' area, which is behind
+a simple sum. Payment is handled entirely by Google Play, under Google's terms and the Google
+Privacy Policy. The app never sees card or payment details. It only learns from Google Play
+whether the purchase was made, and remembers that on the phone.
+
+## Updates
+When the phone is online, the app asks Google Play whether a newer version is available so that
+important fixes can be installed. No information about your child is sent.
+
+## How long information is kept
+Progress and settings stay on the phone until a grown-up resets them or uninstalls the app. We
+hold no data about you or your child, so we have nothing to delete. Google keeps the ads data
+described above for the periods in its own policies:
+https://policies.google.com/technologies/retention
 
 ## Children
+The app is designed for children and follows Google Play's Families policy. It uses only ads
+from a Families self-certified ads SDK (Google AdMob), with child treatment on every request. We
+do not knowingly collect personal information from children under 13 (US COPPA) or under 18
+(India's Digital Personal Data Protection Act, 2023).
 
-The app is made for children aged 5 to 9 and follows Google Play's Families policy.
+## Changes
+If this policy changes, the new version will be posted at this address with a new date.
 
 ## Contact
-
-Questions or requests: [contact email].
+asaithambidineshwaran@gmail.com · DBS Ventures
