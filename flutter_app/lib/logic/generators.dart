@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'data.dart';
+import 'history.dart';
 import 'models.dart';
 
 /// Puzzle generators. Same rules as the web prototype (web/logic.js).
@@ -71,8 +72,14 @@ class Gen {
   NumberPuzzle number(int level) {
     late int start, step;
     if (level == 0) {
-      step = 1;
-      start = range(1, 6);
+      // count on by one (the gap anywhere after the first number),
+      // or now and then count back by one to the last number
+      if (r.nextInt(5) == 0) {
+        final st = range(5, 10);
+        return _finishNumber([for (var i = 0; i < 5; i++) st - i], -1, false, 4, level);
+      }
+      final st = range(0, 6);
+      return _finishNumber([for (var i = 0; i < 5; i++) st + i], 1, false, range(1, 4), level);
     } else if (level == 1) {
       switch (r.nextInt(3)) {
         case 0:
@@ -101,7 +108,7 @@ class Gen {
       start = step > 0 ? range(1, 40) : range(-step * 4 + 1, -step * 4 + 40);
     }
     final terms = [for (var i = 0; i < 5; i++) start + i * step];
-    return _finishNumber(terms, step, false, level == 0 ? 4 : r.nextInt(5), level);
+    return _finishNumber(terms, step, false, r.nextInt(5), level);
   }
 
   NumberPuzzle _finishNumber(List<int> terms, int step, bool mul, int blank, int level) {
@@ -431,7 +438,11 @@ List<List<int>> allTransforms(List<int> cells) => [...rotations(cells), ...rotat
 const kSprintSeconds = 60;
 const kSprintWorlds = [World.pattern, World.number, World.odd, World.size, World.turn, World.count, World.balance, World.kolam];
 int sprintLevel(int correct) => min(3, correct ~/ 4);
-Puzzle makeSprintPuzzle(int correct, Gen g) => g.make(g.pick(kSprintWorlds), sprintLevel(correct));
+/// The next Brain Sprint puzzle. With a [history], skips challenges already given.
+Puzzle makeSprintPuzzle(int correct, Gen g, {ChallengeHistory? history, Set<String>? used}) {
+  final w = g.pick(kSprintWorlds), level = sprintLevel(correct);
+  return pickFresh(() => g.make(w, level), w, level, history: history, used: used);
+}
 int sprintPoints(int combo) => 10 + 5 * min(combo - 1, 4);
 
 bool fits(List<int?> g, int n, bool boxes, int idx, int v) {
@@ -545,20 +556,97 @@ int solveMaze(MazePuzzle m) {
   return dist[n * n - 1];
 }
 
-/// A round of puzzles for one world and level. Same seed, same round.
-List<Puzzle> makeRound(World w, int level, int seed) {
+/// A round of puzzles for one world and level. Same seed and same memory, same round.
+/// With a [history], challenges the child was already given at this world and
+/// level are skipped; [avoid] lists fingerprints that must not come again either
+/// (for example the puzzles already played in this round).
+List<Puzzle> makeRound(World w, int level, int seed, {ChallengeHistory? history, Iterable<String> avoid = const []}) {
   final g = Gen(seed);
   final out = <Puzzle>[];
-  final seen = <String>{};
-  var guard = 0;
-  while (out.length < kRoundLength[w]! && guard++ < 100) {
-    final p = g.make(w, level);
-    final key = puzzleKey(p);
-    if (!seen.add(key)) continue; // no repeats within a round
-    out.add(p);
+  final used = <String>{...avoid};
+  final kinds = <String>{};
+  while (out.length < kRoundLength[w]!) {
+    out.add(pickFresh(() => g.make(w, level), w, level, history: history, used: used, kinds: kinds));
   }
   return out;
 }
+
+/// Draws challenges from [make] until it finds one the child has not been
+/// given (and, where it can, of a kind not yet in this round). When every draw
+/// was given before, it serves the one given longest ago, so a small set of
+/// challenges comes round in turn instead of the same few again and again.
+/// Adds the chosen one to [used] and its kind to [kinds].
+Puzzle pickFresh(
+  Puzzle Function() make,
+  World w,
+  int level, {
+  ChallengeHistory? history,
+  Set<String>? used,
+  Set<String>? kinds,
+  int tries = 120,
+}) {
+  used ??= <String>{};
+  kinds ??= <String>{};
+  Puzzle? best;
+  String? bestId;
+  var bestScore = -1;
+  for (var i = 0; i < tries; i++) {
+    final p = make();
+    final id = challengeId(p);
+    final kind = kindOf(p);
+    final newKind = kind.isEmpty || !kinds.contains(kind);
+    final age = history?.age(w, level, id) ?? -1;
+    // never twice in one round; fresh beats seen; seen longest ago beats seen lately
+    final score = used.contains(id) ? 0 : (age < 0 ? 4000 : 1000 - age) * 2 + (newKind ? 1 : 0);
+    if (score > bestScore) {
+      best = p;
+      bestId = id;
+      bestScore = score;
+    }
+    if (age < 0 && newKind && !used.contains(id)) break;
+  }
+  used.add(bestId!);
+  final k = kindOf(best!);
+  if (k.isNotEmpty) kinds.add(k);
+  return best;
+}
+
+/// What the child sees in a challenge, leaving out the order of the answer
+/// buttons, so the same question with its buttons moved counts as a repeat.
+String challengeKey(Puzzle p) {
+  String sortedJoin(Iterable<Object> xs) => (xs.map((x) => '$x').toList()..sort()).join(',');
+  return switch (p) {
+    PatternPuzzle q => 'p${q.seq}',
+    NumberPuzzle q => 'n${q.seq}',
+    OddPuzzle q => 'o${sortedJoin(q.items.map((i) => i.emoji))}',
+    SizePuzzle q => 's${q.token}${q.items}${q.ascending}',
+    MazePuzzle q => 'm${q.n}${q.walls}',
+    GridPuzzle q => 'g${q.puzzle}${q.symbols}',
+    TurnPuzzle q => 't${q.target}${q.color}${q.options[q.answer]}',
+    CountPuzzle q => q.diff
+        ? 'c${q.target.key}${q.other!.key}${q.items.map((t) => t.key)}'
+        : (q.items.map((t) => t.key).toSet().length == 1 ? 'c${q.target.key}x${q.items.length}' : 'c${q.target.key}${q.items.map((t) => t.key)}'),
+    BalancePuzzle q => 'b${q.items}${q.rank}${q.ask}',
+    KolamPuzzle q => 'k${q.n}${q.vertical}${q.shown}',
+  };
+}
+
+/// Short fingerprint of [challengeKey], the form kept in the child's history.
+String challengeId(Puzzle p) => fingerprint(challengeKey(p));
+
+/// The sort of challenge, so a round mixes them: the pattern's repeating unit,
+/// the number step, the odd-one-out group, what the scale asks, and so on.
+/// Empty where a world has only one sort.
+String kindOf(Puzzle p) => switch (p) {
+      PatternPuzzle q => q.unit,
+      NumberPuzzle q => '${q.mul ? 'x' : ''}${q.step}',
+      OddPuzzle q => q.group.id,
+      SizePuzzle q => '${q.ascending}',
+      CountPuzzle q => q.diff ? 'diff' : q.target.key,
+      BalancePuzzle q => q.ask.name,
+      KolamPuzzle q => q.vertical ? 'v' : 'h',
+      MazePuzzle() || GridPuzzle() || TurnPuzzle() => '',
+    };
 
 String puzzleKey(Puzzle p) => switch (p) {
       PatternPuzzle q => 'p${q.seq}${q.options}',

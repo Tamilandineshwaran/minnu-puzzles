@@ -172,3 +172,17 @@ class BalancePuzzle extends Puzzle {
   final int answer;
   final List<int> rank; // rank[item], 0 = heaviest
 }
+
+/// Which world a puzzle belongs to.
+World worldOf(Puzzle p) => switch (p) {
+      PatternPuzzle() => World.pattern,
+      NumberPuzzle() => World.number,
+      OddPuzzle() => World.odd,
+      SizePuzzle() => World.size,
+      MazePuzzle() => World.maze,
+      GridPuzzle() => World.grid,
+      TurnPuzzle() => World.turn,
+      CountPuzzle() => World.count,
+      BalancePuzzle() => World.balance,
+      KolamPuzzle() => World.kolam,
+    };

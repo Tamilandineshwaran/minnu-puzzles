@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'generators.dart';
+import 'history.dart';
 import 'models.dart';
 
 /// Rewards that keep children coming back in a healthy way: stickers to
@@ -143,12 +144,15 @@ int daySeed(String key) {
 
 int dailyLevel(int totalStars) => totalStars < 10 ? 0 : (totalStars < 30 ? 1 : 2);
 
-/// Today's mix: five puzzles from five different worlds, the same all day.
-List<Puzzle> makeDaily(String key, int level) {
+/// Today's mix: five puzzles from five different worlds, the same all day for
+/// the same memory. With a [history], challenges already given are skipped.
+List<Puzzle> makeDaily(String key, int level, {ChallengeHistory? history}) {
   final g = Gen(daySeed(key));
   final worlds = (List.of(World.values)..shuffle(Random(daySeed('$key-worlds')))).take(5);
   return [
-    for (final w in worlds) w == World.maze ? g.maze(level, size: const [4, 5, 6][level]) : g.make(w, level),
+    for (final w in worlds)
+      pickFresh(() => w == World.maze ? g.maze(level, size: const [4, 5, 6][level]) : g.make(w, level), w, level,
+          history: history),
   ];
 }
 

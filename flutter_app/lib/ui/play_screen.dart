@@ -33,6 +33,7 @@ class PlayScreen extends StatefulWidget {
 
 class _PlayScreenState extends State<PlayScreen> {
   List<Puzzle> puzzles = const [];
+  List<int> levels = const []; // the level each puzzle was made at (adaptive rounds move it)
   late int level;
   int index = 0, mistakes = 0, combo = 0, hops = 0, misses = 0;
   Bi coach = Str.hello;
@@ -59,19 +60,30 @@ class _PlayScreenState extends State<PlayScreen> {
     final s = AppScope.of(context);
     if (widget.world == null) {
       level = dailyLevel(s.totalStars);
-      puzzles = makeDaily(s.today, level);
+      puzzles = makeDaily(s.today, level, history: s.history);
+      levels = List.filled(puzzles.length, level);
     } else if (!s.seenDemo(widget.world!)) {
       level = widget.level;
       demo = true;
       guide = true;
-      puzzles = [makeRound(widget.world!, 0, _seed).first];
+      puzzles = [makeRound(widget.world!, 0, _seed, history: s.history).first];
+      levels = const [0];
     } else {
       level = widget.level;
-      puzzles = makeRound(widget.world!, level, _seed);
+      _newRound(s);
     }
+    _markShown(s);
     coach = demo ? Str.demoMsg : _counter();
     WidgetsBinding.instance.addPostFrameCallback((_) => _readQuestion());
   }
+
+  void _newRound(AppState s) {
+    puzzles = makeRound(widget.world!, level, _seed, history: s.history);
+    levels = List.filled(puzzles.length, level);
+  }
+
+  /// The child now sees puzzles[index]: remember it so it is not served again.
+  void _markShown(AppState s) => s.markShown(puzzles[index], levels[index]);
 
   Bi _counter() => ('${index + 1} / ${puzzles.length}', '${index + 1} / ${puzzles.length}');
 
@@ -153,12 +165,14 @@ class _PlayScreenState extends State<PlayScreen> {
   }
 
   void _skipDemo() {
-    AppScope.of(context).markDemoSeen(widget.world!);
+    final s = AppScope.of(context);
+    s.markDemoSeen(widget.world!);
     _timer?.cancel();
     setState(() {
       demo = false;
-      puzzles = makeRound(widget.world!, level, _seed);
+      _newRound(s);
       index = 0;
+      _markShown(s);
       mistakes = 0;
       combo = 0;
       _resetHints();
@@ -191,9 +205,14 @@ class _PlayScreenState extends State<PlayScreen> {
     }
     if (change == 0) return;
     shift += change;
-    final fresh = makeRound(widget.world!, level + shift, _seed);
+    final s = AppScope.of(context);
+    final fresh = makeRound(widget.world!, level + shift, _seed,
+        history: s.history, avoid: [for (var k = 0; k <= index; k++) challengeId(puzzles[k])]);
     puzzles = [
       for (var k = 0; k < puzzles.length; k++) k <= index ? puzzles[k] : fresh[k % fresh.length],
+    ];
+    levels = [
+      for (var k = 0; k < levels.length; k++) k <= index ? levels[k] : level + shift,
     ];
     if (change > 0) _cheer = true;
   }
@@ -244,6 +263,7 @@ class _PlayScreenState extends State<PlayScreen> {
         _adapt();
         setState(() {
           index++;
+          _markShown(s);
           _resetHints();
           coach = _cheer ? Str.harder : _counter();
           if (_cheer) _say(Str.harder);

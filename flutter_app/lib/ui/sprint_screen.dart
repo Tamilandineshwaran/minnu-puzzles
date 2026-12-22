@@ -36,16 +36,30 @@ class _SprintScreenState extends State<SprintScreen> {
   final Set<int> faded = {};
   final _confetti = GlobalKey<ConfettiLayerState>();
 
+  bool _started = false;
+  final Set<String> _used = {}; // challenges given in this sprint
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
     _start();
+  }
+
+  /// Makes the next puzzle, skipping challenges already given, and remembers it.
+  Puzzle _nextPuzzle() {
+    final s = AppScope.of(context);
+    final p = makeSprintPuzzle(correct, g, history: s.history, used: _used);
+    s.markShown(p, sprintLevel(correct));
+    return p;
   }
 
   void _start() {
     g = Gen(widget.seed ?? Random().nextInt(1 << 31));
-    puzzle = makeSprintPuzzle(0, g);
+    _used.clear();
     index = correct = score = combo = 0;
+    puzzle = _nextPuzzle();
     msLeft = kSprintSeconds * 1000;
     over = newBest = oops = false;
     reward = null;
@@ -101,7 +115,7 @@ class _SprintScreenState extends State<SprintScreen> {
       if (!mounted || over) return;
       setState(() {
         index++;
-        puzzle = makeSprintPuzzle(correct, g);
+        puzzle = _nextPuzzle();
         wrongs = 0;
         guide = false;
         faded.clear();

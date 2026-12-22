@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minnu_puzzles/logic/data.dart';
 import 'package:minnu_puzzles/logic/generators.dart';
+import 'package:minnu_puzzles/logic/history.dart';
 import 'package:minnu_puzzles/logic/models.dart';
 import 'package:minnu_puzzles/logic/rewards.dart';
 
 final seeds = List.generate(200, (i) => i * 7919 + 13);
 
 void main() {
+  freshTests();
   test('patterns: one option completes the repeating unit', () {
     for (final lvl in [0, 1, 2, 3]) {
       for (final s in seeds) {
@@ -305,5 +307,132 @@ void main() {
     for (final w in World.values) {
       expect(kSkills[w], isNotNull);
     }
+  });
+}
+
+/// How hard a puzzle is, roughly: more to look at, more to choose from, bigger steps.
+double effort(Puzzle p) => (switch (p) {
+      PatternPuzzle q => q.unit.length + q.options.length + q.blank / 10,
+      NumberPuzzle q => q.step.abs() + (q.mul ? 6 : 0) + (q.step < 0 ? 2 : 0) + q.options.length,
+      OddPuzzle q => q.items.length + (q.group.family == q.odd.family ? 3 : 0),
+      SizePuzzle q => q.items.length + (q.ascending ? 0 : 1),
+      MazePuzzle q => q.n.toDouble(),
+      GridPuzzle q => q.n * 2 + q.puzzle.where((c) => c == null).length + (q.boxes ? 2 : 0),
+      TurnPuzzle q => q.target.length + q.options.length + (q.turned ? 1 : 0),
+      CountPuzzle q => q.items.length + (q.diff ? 5 : 0),
+      BalancePuzzle q => q.items.length * 2 + (q.ask == BalanceAsk.heavier ? 0 : 1),
+      KolamPuzzle q => q.n + q.options.length + q.shown.length / 3,
+    }).toDouble();
+
+void playRounds(World w, int lvl, int rounds, ChallengeHistory h, List<String> served, {int seed0 = 1}) {
+  for (var r = 0; r < rounds; r++) {
+    for (final p in makeRound(w, lvl, seed0 + r * 101, history: h)) {
+      final id = challengeId(p);
+      served.add(id);
+      h.add(w, lvl, id);
+    }
+  }
+}
+
+void freshTests() {
+  test('fresh: many rounds in a row at one level never repeat a challenge', () {
+    for (final w in World.values) {
+      for (final lvl in [0, 1, 2, 3]) {
+        final h = ChallengeHistory(), served = <String>[];
+        // 30 puzzles a world (18 for maze and grid): fewer than the smallest pool
+        playRounds(w, lvl, 6, h, served);
+        expect(served.toSet().length, served.length, reason: '$w level $lvl');
+      }
+    }
+  });
+
+  test('fresh: a round started from a saved memory skips what was played before', () {
+    final h = ChallengeHistory();
+    final first = makeRound(World.odd, 1, 5, history: h);
+    for (final p in first) {
+      h.add(World.odd, 1, challengeId(p));
+    }
+    // same seed: without the memory it would be the very same round
+    expect(makeRound(World.odd, 1, 5).map(challengeId).toList(), first.map(challengeId).toList());
+    final again = makeRound(World.odd, 1, 5, history: h);
+    expect(again.map(challengeId).toSet().intersection(first.map(challengeId).toSet()), isEmpty);
+  });
+
+  test('fresh: the memory is per level, so playing easy does not use up hard', () {
+    final h = ChallengeHistory();
+    for (final p in makeRound(World.pattern, 0, 9)) {
+      h.add(World.pattern, 0, challengeId(p));
+    }
+    expect(h.entries(ChallengeHistory.bucket(World.pattern, 0)).length, 5);
+    expect(h.entries(ChallengeHistory.bucket(World.pattern, 1)), isEmpty);
+  });
+
+  test('fresh: once every challenge was given, the one given longest ago comes back', () {
+    // counting by one up to 10 has only a few dozen challenges
+    final g = Gen(3), ids = <String>{};
+    for (var i = 0; i < 3000; i++) {
+      ids.add(challengeId(g.number(0)));
+    }
+    expect(ids.length, greaterThan(25)); // more than the old six
+    final h = ChallengeHistory();
+    for (final id in ids) {
+      h.add(World.number, 0, id);
+    }
+    final g2 = Gen(4);
+    final p = pickFresh(() => g2.number(0), World.number, 0, history: h);
+    expect(h.age(World.number, 0, challengeId(p)), lessThan(5)); // one of the oldest, not a recent one
+  });
+
+  test('fresh: the memory keeps the newest ones and drops the oldest past its size', () {
+    final h = ChallengeHistory(cap: 3);
+    for (final id in ['a', 'b', 'c', 'd']) {
+      h.add(World.maze, 2, id);
+    }
+    expect(h.entries(ChallengeHistory.bucket(World.maze, 2)), ['b', 'c', 'd']);
+    h.add(World.maze, 2, 'b'); // given again: now the newest
+    expect(h.entries(ChallengeHistory.bucket(World.maze, 2)), ['c', 'd', 'b']);
+    expect(h.age(World.maze, 2, 'a'), -1);
+  });
+
+  test('fresh: moving the answer buttons does not make a new challenge', () {
+    final p = Gen(11).number(2) as NumberPuzzle;
+    final moved = NumberPuzzle(
+        step: p.step, mul: p.mul, seq: p.seq, blank: p.blank, options: p.options.reversed.toList(), answer: p.options.length - 1 - p.answer);
+    expect(challengeId(moved), challengeId(p));
+  });
+
+  test('levels: a round mixes the sorts of challenge its level has', () {
+    for (final s in seeds.take(30)) {
+      expect(makeRound(World.pattern, 1, s).map(kindOf).toSet().length, 3); // ABC, ABB, AABB
+      expect(makeRound(World.number, 1, s).map(kindOf).toSet().length, 3); // +2, -1, +1 from 10
+      expect(makeRound(World.balance, 2, s).map(kindOf).toSet().length, 2); // heaviest and lightest
+    }
+  });
+
+  test('levels: each level is harder than the one before', () {
+    for (final w in World.values) {
+      final avg = <double>[];
+      for (final lvl in [0, 1, 2, 3]) {
+        final g = Gen(17);
+        var sum = 0.0;
+        for (var i = 0; i < 300; i++) {
+          sum += effort(g.make(w, lvl));
+        }
+        avg.add(sum / 300);
+      }
+      for (var l = 1; l < 4; l++) {
+        expect(avg[l], greaterThan(avg[l - 1]), reason: '$w level $l: $avg');
+      }
+    }
+  });
+
+  test('numbers, easy: counting by one within 10, the gap not only at the end', () {
+    final blanks = <int>{};
+    for (final s in seeds) {
+      final p = Gen(s).number(0);
+      expect(p.step.abs(), 1);
+      blanks.add(p.blank);
+    }
+    expect(blanks.length, greaterThan(2));
   });
 }
