@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:minnu_puzzles/app_state.dart';
 import 'package:minnu_puzzles/l10n/strings.dart';
 import 'package:minnu_puzzles/logic/generators.dart';
+import 'package:minnu_puzzles/logic/history.dart';
 import 'package:minnu_puzzles/logic/models.dart';
 import 'package:minnu_puzzles/main.dart';
 import 'package:minnu_puzzles/ui/parents_screen.dart';
@@ -349,6 +350,30 @@ void main() {
     expect(find.text('✨ x3'), findsOneWidget);
   });
 
+  testWidgets('fresh: a played round is remembered, and the same seed then gives new challenges', (tester) async {
+    bigScreen(tester);
+    final s = await freshState();
+    const seed = 21;
+    final round = makeRound(World.odd, 0, seed);
+    await tester.pumpWidget(host(s, const PlayScreen(world: World.odd, level: 0, seed: seed)));
+    for (final p in round) {
+      await solve(tester, p);
+    }
+    final bucket = ChallengeHistory.bucket(World.odd, 0);
+    expect(s.history.entries(bucket), round.map(challengeId).toList());
+    // saved on the device: a restarted app still knows them
+    final again = AppState(await SharedPreferences.getInstance(), clock: () => fakeNow);
+    expect(again.history.entries(bucket), round.map(challengeId).toList());
+    final next = makeRound(World.odd, 0, seed, history: again.history);
+    expect(next.map(challengeId).toSet().intersection(round.map(challengeId).toSet()), isEmpty);
+    // a parent's reset forgets them too
+    again.resetProgress();
+    expect(again.history.entries(bucket), isEmpty);
+    final third = AppState(await SharedPreferences.getInstance(), clock: () => fakeNow);
+    expect(third.history.entries(bucket), isEmpty);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('break reminder shows after play time and can be dismissed', (tester) async {
     bigScreen(tester);
     final s = await freshState();
@@ -465,11 +490,18 @@ void main() {
     final s = await freshState();
     const seed = 77;
     await tester.pumpWidget(host(s, const SprintScreen(seed: seed)));
-    final g = Gen(seed);
-    var p = makeSprintPuzzle(0, g);
+    // mirror the screen: it skips challenges already given and remembers each one
+    final g = Gen(seed), seen = ChallengeHistory(), used = <String>{};
+    Puzzle next(int c) {
+      final p = makeSprintPuzzle(c, g, history: seen, used: used);
+      seen.add(worldOf(p), sprintLevel(c), challengeId(p));
+      return p;
+    }
+
+    var p = next(0);
     for (var c = 0; c < 6; c++) {
       await solve(tester, p);
-      p = makeSprintPuzzle(c + 1, g);
+      p = next(c + 1);
     }
     expect(find.text('⚡ ${10 + 15 + 20 + 25 + 30 + 30}'), findsOneWidget);
     await tester.pump(const Duration(seconds: 61));
@@ -495,8 +527,12 @@ void main() {
     expect(s.seenDemo(World.balance), isTrue);
     expect(find.byKey(const Key('guide-hand')), findsNothing);
     expect(find.text('1 / 5'), findsOneWidget);
-    // the real round can be won and the demo did not cost stars
-    for (final p in makeRound(World.balance, 0, seed)) {
+    // the real round can be won and the demo did not cost stars;
+    // it does not serve the guided puzzle again
+    final seen = ChallengeHistory()..add(World.balance, 0, challengeId(demo));
+    final round = makeRound(World.balance, 0, seed, history: seen);
+    expect(round.map(challengeId), isNot(contains(challengeId(demo))));
+    for (final p in round) {
       await solve(tester, p);
     }
     expect(s.stars(World.balance, 0), 3);

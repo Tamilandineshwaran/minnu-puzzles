@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'l10n/strings.dart';
 import 'logic/generators.dart';
+import 'logic/history.dart';
 import 'logic/models.dart';
 import 'logic/rewards.dart';
 import 'services/ad_free.dart';
@@ -49,7 +50,21 @@ class AppState extends ChangeNotifier {
       final p = e.split(':');
       if (p.length == 3) garden[int.parse(p[0])] = (double.parse(p[1]), double.parse(p[2]));
     }
+    for (final b in ChallengeHistory.allBuckets) {
+      final ids = _prefs.getStringList('seen.$b');
+      if (ids != null) history.load(b, ids);
+    }
     lastBreak = now();
+  }
+
+  /// Challenges already given, per world and level, so rounds serve fresh ones.
+  final ChallengeHistory history = ChallengeHistory();
+
+  /// Remembers that [p] was put in front of the child at [level].
+  /// Saves without rebuilding the screens.
+  void markShown(Puzzle p, int level) {
+    final b = history.add(worldOf(p), level, challengeId(p));
+    _prefs.setStringList('seen.$b', history.entries(b));
   }
 
   final SharedPreferences _prefs;
@@ -263,6 +278,10 @@ class AppState extends ChangeNotifier {
     log.clear();
     for (final k in ['stickers', 'days', 'dailyDone', 'sprintBest', 'garden', 'log']) {
       _prefs.remove(k);
+    }
+    history.clear();
+    for (final b in ChallengeHistory.allBuckets) {
+      _prefs.remove('seen.$b');
     }
     notifyListeners();
   }
