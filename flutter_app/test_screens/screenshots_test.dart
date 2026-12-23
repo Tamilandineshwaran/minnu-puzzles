@@ -9,7 +9,9 @@ import 'package:minnu_puzzles/app_state.dart';
 import 'package:minnu_puzzles/logic/models.dart';
 import 'package:minnu_puzzles/ui/art.dart';
 import 'package:minnu_puzzles/ui/home_screen.dart';
+import 'package:minnu_puzzles/logic/rewards.dart';
 import 'package:minnu_puzzles/ui/play_screen.dart';
+import 'package:minnu_puzzles/ui/result_screen.dart';
 import 'package:minnu_puzzles/ui/sfx.dart';
 import 'package:minnu_puzzles/ui/sticker_screen.dart';
 import 'package:minnu_puzzles/ui/theme.dart';
@@ -25,18 +27,19 @@ Future<void> loadFont(String family, List<String> paths) async {
   await l.load();
 }
 
-const fallback = ['NotoSansTamil', 'NotoColorEmoji', 'DejaVuSans'];
+const fallback = ['NotoColorEmoji', 'DejaVuSans'];
 
 void main() {
   final flutter = Platform.environment['FLUTTER_ROOT'] ?? '/opt/sdk/flutter';
   final fonts = '$flutter/bin/cache/artifacts/material_fonts';
   setUpAll(() async {
-    await loadFont('Roboto', ['$fonts/Roboto-Regular.ttf', '$fonts/Roboto-Medium.ttf', '$fonts/Roboto-Bold.ttf']);
+    // The app's own bundled font (Tamil and Latin).
+    await loadFont(kFont, [
+      for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) 'assets/fonts/BalooThambi2-$w.ttf',
+    ]);
     await loadFont('MaterialIcons', ['$fonts/MaterialIcons-Regular.otf']);
     final emoji = Platform.environment['EMOJI_FONT'] ?? '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf';
     if (File(emoji).existsSync()) await loadFont('NotoColorEmoji', [emoji]);
-    final tamil = Platform.environment['TAMIL_FONT'] ?? '/home/user/fonts/NotoSansTamil-Regular.ttf';
-    if (File(tamil).existsSync()) await loadFont('NotoSansTamil', [tamil]);
     const dejavu = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
     if (File(dejavu).existsSync()) await loadFont('DejaVuSans', [dejavu]);
   });
@@ -68,14 +71,14 @@ void main() {
     final s = await state(english: english);
     final base = buildTheme(Brightness.light);
     final theme = base.copyWith(
-      textTheme: base.textTheme.apply(fontFamily: 'Roboto', fontFamilyFallback: fallback),
+      textTheme: base.textTheme.apply(fontFamily: kFont, fontFamilyFallback: fallback),
       filledButtonTheme: FilledButtonThemeData(
         style: base.filledButtonTheme.style!.copyWith(
           textStyle: const WidgetStatePropertyAll(
-              TextStyle(fontSize: 20, fontWeight: FontWeight.w800, fontFamily: 'Roboto', fontFamilyFallback: fallback)),
+              TextStyle(fontSize: 20, fontWeight: FontWeight.w800, fontFamily: kFont, fontFamilyFallback: fallback)),
         ),
       ),
-      primaryTextTheme: base.primaryTextTheme.apply(fontFamily: 'Roboto', fontFamilyFallback: fallback),
+      primaryTextTheme: base.primaryTextTheme.apply(fontFamily: kFont, fontFamilyFallback: fallback),
     );
     await tester.pumpWidget(AppScope(
       state: s,
@@ -83,7 +86,7 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: theme,
         home: DefaultTextStyle.merge(
-          style: TextStyle(fontFamily: 'Roboto', fontFamilyFallback: fallback),
+          style: TextStyle(fontFamily: kFont, fontFamilyFallback: fallback),
           child: screen,
         ),
       ),
@@ -99,4 +102,6 @@ void main() {
   testWidgets('3 kolam', (t) => shot(t, '3-kolam', const PlayScreen(world: World.kolam, level: 1, seed: 7, adaptive: false)));
   testWidgets('4 garden', (t) => shot(t, '4-garden', const StickerScreen()));
   testWidgets('5 home in Tamil', (t) => shot(t, '5-home-tamil', const HomeScreen(), english: false));
+  testWidgets('6 level done', (t) => shot(t, '6-level-done',
+      ResultScreen(world: World.kolam, level: 1, reward: RoundReward(stars: 3, sticker: kStickers[9], breakDue: false))));
 }

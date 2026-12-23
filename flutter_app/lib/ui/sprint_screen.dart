@@ -10,6 +10,7 @@ import '../logic/models.dart';
 import 'common.dart';
 import 'confetti.dart';
 import 'play_screen.dart';
+import 'scenery.dart';
 import 'sfx.dart';
 import 'theme.dart';
 
@@ -147,18 +148,18 @@ class _SprintScreenState extends State<SprintScreen> {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    return Scaffold(
-      backgroundColor: const Color(0xFF2A6FDB),
+    return PaperBackground(child: Scaffold(
+      backgroundColor: Colors.transparent,
       body: ConfettiLayer(
         key: _confetti,
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.all(14), children: [
-            const TopBar(title: Str.sprint),
+            const TopBar(title: Str.sprint, color: Color(0xFF2A6FDB)),
             if (over) _result(s) else ..._playing(s),
           ]),
         ),
       ),
-    );
+    ));
   }
 
   List<Widget> _playing(AppState s) {
@@ -168,18 +169,21 @@ class _SprintScreenState extends State<SprintScreen> {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(children: [
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                  value: msLeft / (kSprintSeconds * 1000),
-                  minHeight: 14,
-                  color: kGlow,
-                  backgroundColor: Colors.white24),
+            child: DecoratedBox(
+              decoration: BoxDecoration(border: Border.all(color: kInk, width: 2.5), borderRadius: BorderRadius.circular(10)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                    value: msLeft / (kSprintSeconds * 1000),
+                    minHeight: 14,
+                    color: msLeft < 10000 ? kCoral : kGlow,
+                    backgroundColor: Colors.white),
+              ),
             ),
           ),
           const SizedBox(width: 8),
           Text('${(msLeft / 1000).ceil()}s',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+              style: const TextStyle(color: kInk, fontWeight: FontWeight.w800, fontSize: 18)),
           const SizedBox(width: 8),
           _chip('⚡ $score', const Key('sprint-score')),
           if (combo >= 2) ...[const SizedBox(width: 6), _chip('✨ x$combo', const Key('combo'))],
@@ -207,8 +211,14 @@ class _SprintScreenState extends State<SprintScreen> {
   Widget _chip(String text, Key key) => Container(
         key: key,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-        decoration: BoxDecoration(color: kGlow, borderRadius: BorderRadius.circular(14)),
-        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFF3A2A00))),
+        margin: const EdgeInsets.only(bottom: 3),
+        decoration: BoxDecoration(
+          color: kGlow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: kInk, width: 2.5),
+          boxShadow: const [BoxShadow(color: kInk, offset: Offset(0, 3))],
+        ),
+        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: kInk)),
       );
 
   Widget _result(AppState s) {
@@ -218,7 +228,14 @@ class _SprintScreenState extends State<SprintScreen> {
       child: Panel(
         key: const Key('sprint-result'),
         child: Column(children: [
-          const HoppingMinnu(hops: 1, size: 120),
+          SizedBox(
+            width: 140,
+            height: 130,
+            child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+              Positioned(left: -20, top: -24, child: SunBurst(size: 180, on: score > 0)),
+              const HoppingMinnu(hops: 1, size: 120),
+            ]),
+          ),
           Text(s.t(Str.timeUp), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
           Text('⚡ $score', style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w800, color: kStar)),
           Text(newBest ? '🏆 ${s.t(Str.newBest)}' : '${s.t(Str.best)}: ${s.sprintBest}',
@@ -235,7 +252,6 @@ class _SprintScreenState extends State<SprintScreen> {
           Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
             FilledButton(
               key: const Key('sprint-again'),
-              style: FilledButton.styleFrom(backgroundColor: kCoral),
               onPressed: () => setState(_start),
               child: Text(s.t(Str.replay)),
             ),

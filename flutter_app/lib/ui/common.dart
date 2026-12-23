@@ -4,13 +4,17 @@ import '../app_state.dart';
 import '../l10n/strings.dart';
 import '../logic/rewards.dart';
 import 'art.dart';
+import 'scenery.dart';
 import 'theme.dart';
 
-/// Top bar on the sea-coloured background: back button, title, language toggle.
+/// Top bar on the paper: a round back button, the title, the language toggle.
 class TopBar extends StatelessWidget {
-  const TopBar({super.key, this.showBack = true, this.title});
+  const TopBar({super.key, this.showBack = true, this.title, this.color = kInk});
   final bool showBack;
   final Bi? title;
+
+  /// The title's colour, such as a puzzle world's own colour.
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -19,19 +23,25 @@ class TopBar extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
       child: Row(children: [
-        if (showBack)
-          IconButton(
+        if (showBack) ...[
+          RoundButton(
             key: const Key('back'),
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 30),
+            icon: Icons.arrow_back_rounded,
             tooltip: s.english ? 'Back' : 'பின்செல்',
+            onTap: () => Navigator.of(context).maybePop(),
           ),
+          const SizedBox(width: 10),
+        ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.t(t),
-                style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800, height: 1.1)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(s.t(t), maxLines: 1, style: TextStyle(color: color, fontSize: 26, fontWeight: FontWeight.w800, height: 1.1)),
+            ),
           ]),
         ),
+        const SizedBox(width: 8),
         _LangChip(label: 'தமிழ்', selected: !s.english, onTap: () => s.setEnglish(false)),
         const SizedBox(width: 6),
         _LangChip(label: 'English', selected: s.english, onTap: () => s.setEnglish(true)),
@@ -49,42 +59,86 @@ class _LangChip extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         selected: selected,
         button: true,
-        child: Material(
-          color: selected ? kGlow : Colors.white24,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 48),
+            margin: const EdgeInsets.only(bottom: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? kGlow : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: kInk, width: 2.5),
+              boxShadow: [if (selected) const BoxShadow(color: kInk, offset: Offset(0, 3))],
+            ),
+            child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: kInk, fontSize: 15)),
+          ),
+        ),
+      );
+}
+
+/// A round white button with an ink outline, for back, listen and the like.
+class RoundButton extends StatelessWidget {
+  const RoundButton({super.key, required this.icon, required this.onTap, this.tooltip, this.color = Colors.white});
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip ?? '',
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          label: tooltip,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              width: 48,
+              height: 48,
               alignment: Alignment.center,
-              child: Text(label,
-                  style:
-                      TextStyle(fontWeight: FontWeight.w700, color: selected ? const Color(0xFF3A2A00) : Colors.white)),
+              margin: const EdgeInsets.only(bottom: 3),
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(color: kInk, width: 2.5),
+                boxShadow: const [BoxShadow(color: kInk, offset: Offset(0, 3))],
+              ),
+              child: Icon(icon, color: kInk, size: 26),
             ),
           ),
         ),
       );
 }
 
-/// Rounded cream card with a darker sea shadow.
+/// The white storybook card: ink outline and a hard ink shadow.
 class Panel extends StatelessWidget {
   const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(18)});
   final Widget child;
   final EdgeInsets padding;
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: const [BoxShadow(color: kSeaDark, offset: Offset(0, 8))],
-        ),
-        // Material (not a coloured box) so taps show their ripple
-        child: Material(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(28),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(padding: padding, child: child),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: const [BoxShadow(color: kInk, offset: Offset(0, 7))],
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: kInk, width: 2.5),
+          ),
+          // Material (not a coloured box) so taps show their ripple
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(28),
+            clipBehavior: Clip.antiAlias,
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       );
 }
@@ -101,19 +155,29 @@ class Coach extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final cs = Theme.of(context).colorScheme;
+    final cheering = hops > 0 && !oops;
     return Row(children: [
-      HoppingMinnu(hops: hops, oops: oops, misses: misses),
-      const SizedBox(width: 10),
+      SizedBox(
+        width: 76,
+        height: 76,
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          Positioned(left: -22, top: -22, child: SunBurst(size: 120, on: cheering)),
+          HoppingMinnu(hops: hops, oops: oops, misses: misses, size: 76),
+        ]),
+      ),
+      const SizedBox(width: 8),
       Expanded(
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          margin: const EdgeInsets.only(bottom: 4),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
-            border: Border.all(color: cs.outlineVariant, width: 2),
+            color: cheering ? const Color(0xFFD9F7E4) : (oops ? const Color(0xFFFFE6DC) : kPaper),
+            border: Border.all(color: kInk, width: 2.5),
             borderRadius: BorderRadius.circular(18),
+            boxShadow: const [BoxShadow(color: kInk, offset: Offset(0, 4))],
           ),
-          child: Text(s.t(text), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+          child: Text(s.t(text), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, height: 1.15)),
         ),
       ),
     ]);
@@ -125,8 +189,7 @@ class StarsText extends StatelessWidget {
   final int n;
   final double size;
   @override
-  Widget build(BuildContext context) => Text('${'★' * n}${'☆' * (3 - n)}',
-      semanticsLabel: '$n / 3', style: TextStyle(color: kStar, fontSize: size, letterSpacing: 1));
+  Widget build(BuildContext context) => StarRow(n, size: size + 2);
 }
 
 /// Minnu's rank, with a bar towards the next one.
@@ -138,12 +201,13 @@ class RankCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final r = rankFor(s.totalStars);
     return Row(children: [
-      Container(
-        decoration: const BoxDecoration(
-            shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x99FFD84D), Color(0x00FFD84D)])),
-        child: const MinnuView(size: 60),
+      TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: r.progress),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, child) => HoneyJar(fill: v, size: 56),
       ),
-      const SizedBox(width: 10),
+      const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(s.english ? r.rank.en : r.rank.ta, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
@@ -155,7 +219,13 @@ class RankCard extends StatelessWidget {
               duration: const Duration(milliseconds: 900),
               curve: Curves.easeOutCubic,
               builder: (context, v, child) =>
-                  LinearProgressIndicator(value: v, minHeight: 14, color: kCoral, backgroundColor: cs.outlineVariant),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: kInk, width: 2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: LinearProgressIndicator(value: v, minHeight: 10, color: kCoral, backgroundColor: const Color(0xFFF2E6CC)),
+                  ),
             ),
           ),
           const SizedBox(height: 2),
@@ -184,16 +254,7 @@ class WeekLamps extends StatelessWidget {
         for (final on in lamps)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Opacity(
-              opacity: on ? 1 : .3,
-              child: ColorFiltered(
-                colorFilter: on
-                    ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-                    : const ColorFilter.matrix(
-                        [.33, .33, .33, 0, 0, .33, .33, .33, 0, 0, .33, .33, .33, 0, 0, 0, 0, 0, 1, 0]),
-                child: const Text('🪔', style: TextStyle(fontSize: 22)),
-              ),
-            ),
+            child: Diya(lit: on, size: 24),
           ),
       ]),
       Text('${s.t(Str.daysPlayed)}: ${s.days.length}', style: TextStyle(fontSize: 13, color: muted)),

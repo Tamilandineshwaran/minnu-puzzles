@@ -152,8 +152,8 @@ web/
 - Voice: both versions read questions with the phone's own voice (flutter_tts). A recorded
   Tamil voice for the ~60 prompts would sound warmer; that is the next step for voice.
 - The web prototype has no ads; ads are in the Android app only.
-- Font: uses the phone's Tamil font. To match the prototype, download Baloo Thambi 2
-  (free, OFL) from Google Fonts into `assets/fonts/` and list it in `pubspec.yaml`.
+- Font: Baloo Thambi 2 (free, SIL Open Font License) is bundled in `assets/fonts/` for Tamil and
+  Latin letters, as five fixed weights made from the Google Fonts file.
 - Picture items use emoji, which look slightly different on each phone.
 - Play listing: choose the Families programme, target age groups "5 and under", "6-8" and "9-12",
   Data safety must list what the AdMob SDK collects, content rating questionnaire.

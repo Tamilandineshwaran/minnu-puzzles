@@ -9,6 +9,7 @@ import '../logic/rewards.dart';
 import '../services/ad_free.dart';
 import '../services/links.dart';
 import 'common.dart';
+import 'scenery.dart';
 import 'theme.dart';
 
 /// Grown-ups only: progress and reset, behind a sum children rarely know.
@@ -42,7 +43,8 @@ class _ParentsScreenState extends State<ParentsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    return Scaffold(
+    return PaperBackground(child: Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(14), children: [
           const TopBar(title: Str.parents),
@@ -133,7 +135,6 @@ class _ParentsScreenState extends State<ParentsScreen> {
                       const SizedBox(width: 10),
                       FilledButton(
                         key: const Key('gate-open'),
-                        style: FilledButton.styleFrom(backgroundColor: kCoral),
                         onPressed: _check,
                         child: Text(s.t(Str.open)),
                       ),
@@ -142,7 +143,7 @@ class _ParentsScreenState extends State<ParentsScreen> {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 

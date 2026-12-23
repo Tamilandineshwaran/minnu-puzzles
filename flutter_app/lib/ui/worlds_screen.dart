@@ -7,23 +7,11 @@ import '../logic/models.dart';
 import 'art.dart';
 import 'common.dart';
 import 'play_screen.dart';
+import 'scenery.dart';
 import 'theme.dart';
 
-const _icons = {
-  World.pattern: '🔺',
-  World.number: '🔢',
-  World.odd: '🍌',
-  World.size: '⭐',
-  World.maze: '🪔',
-  World.grid: '🧩',
-  World.turn: '🔄',
-  World.count: '🍎',
-  World.balance: '⚖️',
-  World.kolam: '🪷',
-};
-const _deco = ['🌴', '🌺', '🛕', '🪷', '🌾', '🏡', '🥥', '🦚', '🌳'];
-const _xs = [.22, .52, .80, .54, .24, .50, .78, .50, .22];
-const _gap = 150.0;
+const _xs = [.24, .54, .76, .50, .26, .50, .76, .52, .24];
+const _gap = 160.0;
 
 /// The next world to play: the first with no stars, else the first not yet full.
 World currentWorld(AppState s) {
@@ -68,10 +56,12 @@ class _WorldsScreenState extends State<WorldsScreen> {
       });
     }
     return Scaffold(
+      backgroundColor: const Color(0xFFBDEBFF),
       bottomNavigationBar: s.ads.banner(AdPlace.journey),
       body: SafeArea(
         child: Column(children: [
           const TopBar(title: Str.journey),
+          const SizedBox(height: 4),
           Expanded(
             child: SingleChildScrollView(
               controller: _scroll,
@@ -84,18 +74,17 @@ class _WorldsScreenState extends State<WorldsScreen> {
                     return SizedBox(
                       height: height,
                       child: Stack(clipBehavior: Clip.none, children: [
-                        Positioned.fill(child: CustomPaint(painter: _PathPainter([for (var i = 0; i < World.values.length; i++) at(i)]))),
-                        for (var i = 0; i < World.values.length; i++)
-                          Positioned(
-                            left: (at(i).dx > w / 2 ? at(i).dx - .34 * w : at(i).dx + .30 * w) - 18,
-                            top: at(i).dy + 22,
-                            child: ExcludeSemantics(child: Text(_deco[i % _deco.length], style: const TextStyle(fontSize: 30))),
+                        Positioned.fill(
+                          child: ExcludeSemantics(
+                            child: CustomPaint(
+                                painter: VillagePainter([for (var i = 0; i < World.values.length; i++) at(i)], gap: _gap)),
                           ),
+                        ),
                         for (var i = 0; i < World.values.length; i++)
                           Positioned(
-                            left: at(i).dx - 60,
-                            top: at(i).dy - 40,
-                            width: 120,
+                            left: at(i).dx - 70,
+                            top: at(i).dy - 42,
+                            width: 140,
                             child: _Stop(world: World.values[i], current: World.values[i] == cur),
                           ),
                       ]),
@@ -109,36 +98,6 @@ class _WorldsScreenState extends State<WorldsScreen> {
       ),
     );
   }
-}
-
-class _PathPainter extends CustomPainter {
-  _PathPainter(this.points);
-  final List<Offset> points;
-  @override
-  void paint(Canvas c, Size size) {
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (var i = 1; i < points.length; i++) {
-      final a = points[i - 1], b = points[i];
-      path.cubicTo(a.dx, a.dy + _gap / 2, b.dx, b.dy - _gap / 2, b.dx, b.dy);
-    }
-    c.drawPath(
-        path,
-        Paint()
-          ..color = const Color(0x8CFFE9A8)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 14
-          ..strokeCap = StrokeCap.round);
-    final dots = Paint()..color = Colors.white;
-    for (final m in path.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += 14) {
-        final p = m.getTangentForOffset(d)!.position;
-        c.drawCircle(p, 1.6, dots);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PathPainter old) => old.points != points;
 }
 
 class _Stop extends StatelessWidget {
@@ -161,27 +120,46 @@ class _Stop extends StatelessWidget {
         child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
           Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
-              width: 76,
-              height: 76,
+              width: 82,
+              height: 82,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
+                color: color,
                 shape: BoxShape.circle,
-                border: Border.all(color: color, width: 6),
+                border: Border.all(color: kInk, width: 2.5),
                 boxShadow: [
-                  if (current) const BoxShadow(color: kGlow, blurRadius: 24, spreadRadius: 6),
-                  const BoxShadow(color: Color(0x33000000), offset: Offset(0, 6)),
+                  if (current) BoxShadow(color: kGlow.withValues(alpha: .9), blurRadius: 18, spreadRadius: 8),
+                  const BoxShadow(color: kInk, offset: Offset(0, 4)),
                 ],
               ),
-              child: Text(_icons[world]!, style: const TextStyle(fontSize: 32)),
+              child: Container(
+                width: 60,
+                height: 60,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: kInk, width: 2)),
+                child: WorldIcon(world, size: 38),
+              ),
             ),
-            const SizedBox(height: 2),
-            Text(s.t(Str.worlds[world]!),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, shadows: [Shadow(blurRadius: 3)])),
-            Text('★ $stars/${3 * kLevels}', style: const TextStyle(color: Color(0xFFFFE07A), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: kInk, width: 2.2),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(s.t(Str.worlds[world]!),
+                    textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, height: 1.15)),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  const DrawnStar(size: 13),
+                  const SizedBox(width: 3),
+                  Text('$stars/${3 * kLevels}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Color(0xFF8A5A00))),
+                ]),
+              ]),
+            ),
           ]),
-          if (current) const Positioned(top: -44, right: -6, child: MinnuView(size: 54)),
+          if (current) const Positioned(top: -46, right: 4, child: MinnuView(size: 58)),
         ]),
       ),
     );
@@ -195,7 +173,6 @@ void showLevels(BuildContext context, World w) {
     context: context,
     showDragHandle: true,
     builder: (sheet) {
-      final cs = Theme.of(sheet).colorScheme;
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -213,8 +190,8 @@ void showLevels(BuildContext context, World w) {
                       minimumSize: const Size(48, 72),
                       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      side: BorderSide(color: cs.outlineVariant, width: 2),
-                      backgroundColor: cs.surfaceContainerHighest,
+                      side: const BorderSide(color: kInk, width: 2.5),
+                      backgroundColor: s.unlocked(w, l) ? Colors.white : const Color(0xFFF2E6CC),
                     ),
                     onPressed: s.unlocked(w, l)
                         ? () {
@@ -224,7 +201,9 @@ void showLevels(BuildContext context, World w) {
                         : null,
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Text(s.t(Str.levels[l]), style: const TextStyle(fontWeight: FontWeight.w800)),
-                      s.unlocked(w, l) ? StarsText(s.stars(w, l)) : Text('🔒', semanticsLabel: s.t(Str.locked)),
+                      s.unlocked(w, l)
+                          ? StarsText(s.stars(w, l))
+                          : Icon(Icons.lock_rounded, size: 18, color: kInk, semanticLabel: s.t(Str.locked)),
                       Text(Str.ages[l], style: const TextStyle(fontSize: 12)),
                     ]),
                   ),
