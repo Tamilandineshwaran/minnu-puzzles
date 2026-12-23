@@ -6,7 +6,7 @@ library;
 import 'models.dart';
 
 class ChallengeHistory {
-  ChallengeHistory({this.cap = 300, Map<String, List<String>>? buckets}) : _b = buckets ?? {};
+  ChallengeHistory({this.cap = 1000, Map<String, List<String>>? buckets}) : _b = buckets ?? {};
 
   /// How many challenges are remembered per world and level. Pools smaller than
   /// this come back round, the longest-ago one first.
