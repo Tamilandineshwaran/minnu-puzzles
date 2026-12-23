@@ -69,46 +69,48 @@ class Gen {
   }
 
   // ---------- 2. number sequences ----------
+  /// Sequences of 4 to 6 numbers with one gap anywhere.
   NumberPuzzle number(int level) {
-    late int start, step;
-    if (level == 0) {
-      // count on by one (the gap anywhere after the first number),
-      // or now and then count back by one to the last number
-      if (r.nextInt(5) == 0) {
-        final st = range(5, 10);
-        return _finishNumber([for (var i = 0; i < 5; i++) st - i], -1, false, 4, level);
-      }
-      final st = range(0, 6);
-      return _finishNumber([for (var i = 0; i < 5; i++) st + i], 1, false, range(1, 4), level);
-    } else if (level == 1) {
-      switch (r.nextInt(3)) {
-        case 0:
-          step = 2;
-          start = range(1, 10);
-        case 1:
-          step = -1;
-          start = range(8, 20);
-        default:
-          step = 1;
-          start = range(10, 15);
-      }
-    } else if (level == 2) {
-      step = pick(const [3, 4, 5, 10, -2, -5]);
-      if (step > 0) {
-        start = step == 10 ? range(10, 50) : range(1, 30);
-      } else {
-        start = range(-step * 4 + 1, -step * 4 + 30);
-      }
-    } else if (r.nextDouble() < .35) {
-      // master: doubling
-      final st = range(1, 6);
-      return _finishNumber([for (var i = 0; i < 5; i++) st << i], 2, true, r.nextInt(5), level);
-    } else {
-      step = pick(const [6, 7, 8, 9, 11, 12, 15, -3, -4, -6, -7]);
-      start = step > 0 ? range(1, 40) : range(-step * 4 + 1, -step * 4 + 40);
+    final len = range(4, 6);
+    List<int> run(int start, int step) => [for (var i = 0; i < len; i++) start + i * step];
+    NumberPuzzle done(List<int> terms, int step, {bool mul = false}) =>
+        _finishNumber(terms, step, mul, r.nextInt(terms.length), level);
+    // small numbers first: most starts are low, some go higher
+    int low(int small, int big) => r.nextDouble() < .6 ? range(0, small) : range(0, big);
+    switch (level) {
+      case 0:
+        // counting on by one within 50, back by one within 30, on by tens within 100
+        final k = r.nextDouble();
+        if (k < .55) return done(run(low(10, 51 - len), 1), 1);
+        if (k < .8) return done(run(len - 1 + low(12, 31 - len), -1), -1);
+        return done(run(10 * range(0, 11 - len), 10), 10);
+      case 1:
+        switch (r.nextInt(4)) {
+          case 0:
+            return done(run(low(10, 30), 2), 2);
+          case 1:
+            return done(run(len - 1 + range(5, 45), -1), -1);
+          case 2:
+            return done(run(range(10, 80), 1), 1);
+          default:
+            return done(run(5 * range(0, 10), 5), 5); // counting in fives
+        }
+      case 2:
+        final step = pick(const [3, 4, 5, 10, -2, -5]);
+        final start = step > 0
+            ? (step == 10 ? range(1, 50) : range(1, 40))
+            : range(-step * (len - 1) + 1, -step * (len - 1) + 40);
+        return done(run(start, step), step);
+      default:
+        if (r.nextDouble() < .35) {
+          // master: doubling
+          final st = range(1, 6);
+          return done([for (var i = 0; i < len; i++) st << i], 2, mul: true);
+        }
+        final step = pick(const [6, 7, 8, 9, 11, 12, 15, -3, -4, -6, -7]);
+        final start = step > 0 ? range(1, 40) : range(-step * (len - 1) + 1, -step * (len - 1) + 40);
+        return done(run(start, step), step);
     }
-    final terms = [for (var i = 0; i < 5; i++) start + i * step];
-    return _finishNumber(terms, step, false, r.nextInt(5), level);
   }
 
   NumberPuzzle _finishNumber(List<int> terms, int step, bool mul, int blank, int level) {
@@ -132,7 +134,7 @@ class Gen {
     return NumberPuzzle(
       mul: mul,
       step: step,
-      seq: [for (var i = 0; i < 5; i++) i == blank ? null : terms[i]],
+      seq: [for (var i = 0; i < terms.length; i++) i == blank ? null : terms[i]],
       blank: blank,
       options: options,
       answer: options.indexOf(ans),
@@ -156,17 +158,31 @@ class Gen {
   }
 
   // ---------- 4. size order ----------
+  /// Size steps for each level. Each set keeps clear gaps for its level.
   static const sizeSets = [
-    [0.35, 0.65, 1.0],
-    [0.3, 0.5, 0.75, 1.0],
-    [0.3, 0.45, 0.6, 0.8, 1.0],
-    [0.25, 0.38, 0.5, 0.63, 0.8, 1.0],
+    [
+      [0.35, 0.65, 1.0],
+      [0.3, 0.6, 0.95],
+      [0.4, 0.7, 1.0],
+      [0.3, 0.55, 0.85],
+    ],
+    [
+      [0.3, 0.5, 0.75, 1.0],
+      [0.25, 0.45, 0.7, 0.95],
+    ],
+    [
+      [0.3, 0.45, 0.6, 0.8, 1.0],
+    ],
+    [
+      [0.25, 0.38, 0.5, 0.63, 0.8, 1.0],
+    ],
   ];
 
   SizePuzzle size(int level) {
-    final sizes = sizeSets[level];
+    final sizes = pick(sizeSets[level]);
     final token = Token(pick(kShapes).id, pick(kColors).id);
-    final ascending = level < 2 ? true : r.nextBool();
+    // easy levels mostly go small to big, now and then big to small
+    final ascending = level < 2 ? r.nextDouble() < .7 : r.nextBool();
     List<int> order;
     bool sortedEither(List<int> o) {
       var up = true, down = true;
@@ -191,6 +207,7 @@ class Gen {
 
   MazePuzzle maze(int level, {int? size}) {
     final n = size ?? mazeSizes[level];
+    if (level == 0 && r.nextBool()) return _primMaze(n);
     final walls = List.filled(n * n, kN | kE | kS | kW);
     final seen = List.filled(n * n, false);
     final stack = <(int, int)>[(0, 0)];
@@ -211,6 +228,32 @@ class Gen {
       walls[ny * n + nx] &= ~d.opposite;
       seen[ny * n + nx] = true;
       stack.add((nx, ny));
+    }
+    return MazePuzzle(n: n, walls: walls);
+  }
+
+  /// A maze grown from random edges of the cells reached so far (Prim's way):
+  /// many short side paths, a different feel from the long winding ones.
+  MazePuzzle _primMaze(int n) {
+    final walls = List.filled(n * n, kN | kE | kS | kW);
+    final inMaze = List.filled(n * n, false);
+    final edges = <(int, int, Dir)>[];
+    void addCell(int x, int y) {
+      inMaze[y * n + x] = true;
+      for (final d in Dir.values) {
+        final nx = x + d.dx, ny = y + d.dy;
+        if (nx >= 0 && ny >= 0 && nx < n && ny < n && !inMaze[ny * n + nx]) edges.add((x, y, d));
+      }
+    }
+
+    addCell(0, 0);
+    while (edges.isNotEmpty) {
+      final (x, y, d) = edges.removeAt(r.nextInt(edges.length));
+      final nx = x + d.dx, ny = y + d.dy;
+      if (inMaze[ny * n + nx]) continue;
+      walls[y * n + x] &= ~d.bit;
+      walls[ny * n + nx] &= ~d.opposite;
+      addCell(nx, ny);
     }
     return MazePuzzle(n: n, walls: walls);
   }
@@ -261,12 +304,15 @@ class Gen {
 
   // ---------- 7. turn the picture ----------
   TurnPuzzle turn(int level) {
-    final k = const [3, 4, 5, 6][level];
+    // dots in the picture: easy 3 or 4, master 5 or 6
+    final k = switch (level) { 0 => range(3, 4), 1 => 4, 2 => 5, _ => range(5, 6) };
     List<int> randomCells() => (shuffled(List.generate(9, (i) => i)).take(k).toList()..sort());
     late List<int> target;
     do {
       target = randomCells();
-    } while (allTransforms(target).map(cellsKey).toSet().length != 8);
+      // easy shows the picture unturned, so even a balanced picture works;
+      // turned levels need a picture that looks different every way round
+    } while (level > 0 && allTransforms(target).map(cellsKey).toSet().length != 8);
     final answer = level == 0 ? target : rotations(target)[range(1, 3)];
     final banned = allTransforms(target).map(cellsKey).toSet();
     final opts = <List<int>>[answer];
@@ -305,10 +351,12 @@ class Gen {
 
   CountPuzzle count(int level) {
     if (level == 0) {
-      final item = pick(pick(kCategories).items);
-      final n = range(2, 6);
+      // one kind of thing, 2 to 12 of them: a picture or a coloured shape
+      final t = r.nextInt(3) == 0
+          ? Thing.token(Token(pick(kShapes).id, pick(kColors).id))
+          : Thing.emoji(pick(pick(kCategories).items).emoji);
+      final n = r.nextDouble() < .6 ? range(2, 6) : range(2, 12);
       final options = _numberOptions(n, 3, 1);
-      final t = Thing.emoji(item.emoji);
       return CountPuzzle(diff: false, items: List.filled(n, t), target: t, options: options, answer: options.indexOf(n));
     }
     if (level == 1) {
@@ -359,9 +407,11 @@ class Gen {
   /// Kolam: the answer mirrors the shown half. Traps: the half copied without
   /// flipping, and (from medium) a mirror with one petal wrong.
   KolamPuzzle kolam(int level) {
-    const cfg = [
-      (n: 4, both: false, lo: 3, hi: 4, opts: 3, near: 0),
-      (n: 4, both: true, lo: 4, hi: 5, opts: 3, near: 1),
+    // easy and medium use the small 4x4 board or a 6x6 board with few dots
+    final big = r.nextBool();
+    final cfg = [
+      big ? (n: 6, both: false, lo: 3, hi: 4, opts: 3, near: 0) : (n: 4, both: false, lo: 3, hi: 4, opts: 3, near: 0),
+      big ? (n: 6, both: true, lo: 4, hi: 5, opts: 3, near: 1) : (n: 4, both: true, lo: 4, hi: 5, opts: 3, near: 1),
       (n: 6, both: true, lo: 6, hi: 8, opts: 4, near: 1),
       (n: 6, both: true, lo: 7, hi: 9, opts: 4, near: 2),
     ];

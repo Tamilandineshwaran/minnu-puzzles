@@ -36,14 +36,15 @@ void main() {
       for (final s in seeds) {
         final p = Gen(s).number(lvl);
         final f = [...p.seq]..[p.blank] = p.options[p.answer];
-        for (var i = 1; i < 5; i++) {
+        expect(f.length, inInclusiveRange(4, 6));
+        for (var i = 1; i < f.length; i++) {
           expect(p.mul ? f[i]! ~/ f[i - 1]! : f[i]! - f[i - 1]!, p.step);
           if (p.mul) expect(f[i]! % f[i - 1]!, 0);
         }
         expect(f.every((v) => v! >= 0), isTrue);
         expect(p.options.every((v) => v >= 0), isTrue);
         expect(p.options.toSet().length, p.options.length);
-        if (lvl == 0) expect(f.every((v) => v! <= 10), isTrue);
+        if (lvl == 0) expect(f.every((v) => v! <= 100), isTrue);
       }
     }
   });
@@ -184,8 +185,9 @@ void main() {
           final mir = allTransforms(p.target).skip(4).map(cellsKey).toList();
           expect(keys.any(mir.contains), isTrue);
         }
+        expect(p.target.length, inInclusiveRange(const [3, 4, 5, 5][lvl], const [4, 4, 5, 6][lvl]));
         for (final o in p.options) {
-          expect(o.length, const [3, 4, 5, 6][lvl]);
+          expect(o.length, p.target.length);
         }
       }
     }
@@ -346,6 +348,24 @@ void freshTests() {
     }
   });
 
+  test('fresh: every world and level gives 1000 challenges in a row with no repeat', () {
+    for (final w in World.values) {
+      for (final lvl in [0, 1, 2, 3]) {
+        final h = ChallengeHistory(), g = Gen(lvl * 31 + w.index), ids = <String>{};
+        for (var i = 0; i < 1000; i++) {
+          final id = challengeId(pickFresh(() => g.make(w, lvl), w, lvl, history: h));
+          ids.add(id);
+          h.add(w, lvl, id);
+        }
+        expect(ids.length, 1000, reason: '$w level $lvl');
+      }
+    }
+  });
+
+  test('fresh: the memory holds 1000 challenges per world and level', () {
+    expect(ChallengeHistory().cap, 1000);
+  });
+
   test('fresh: a round started from a saved memory skips what was played before', () {
     final h = ChallengeHistory();
     final first = makeRound(World.odd, 1, 5, history: h);
@@ -395,7 +415,7 @@ void freshTests() {
   });
 
   test('fresh: moving the answer buttons does not make a new challenge', () {
-    final p = Gen(11).number(2) as NumberPuzzle;
+    final p = Gen(11).number(2);
     final moved = NumberPuzzle(
         step: p.step, mul: p.mul, seq: p.seq, blank: p.blank, options: p.options.reversed.toList(), answer: p.options.length - 1 - p.answer);
     expect(challengeId(moved), challengeId(p));
@@ -404,7 +424,7 @@ void freshTests() {
   test('levels: a round mixes the sorts of challenge its level has', () {
     for (final s in seeds.take(30)) {
       expect(makeRound(World.pattern, 1, s).map(kindOf).toSet().length, 3); // ABC, ABB, AABB
-      expect(makeRound(World.number, 1, s).map(kindOf).toSet().length, 3); // +2, -1, +1 from 10
+      expect(makeRound(World.number, 1, s).map(kindOf).toSet().length, 4); // +2, -1, +1 from 10, +5
       expect(makeRound(World.balance, 2, s).map(kindOf).toSet().length, 2); // heaviest and lightest
     }
   });
@@ -426,13 +446,20 @@ void freshTests() {
     }
   });
 
-  test('numbers, easy: counting by one within 10, the gap not only at the end', () {
-    final blanks = <int>{};
+  test('numbers, easy: counting on or back by one, or on by tens, the gap anywhere', () {
+    final blanks = <int>{}, lengths = <int>{}, steps = <int>{};
     for (final s in seeds) {
       final p = Gen(s).number(0);
-      expect(p.step.abs(), 1);
+      final f = [...p.seq]..[p.blank] = p.options[p.answer];
+      expect(const [1, -1, 10], contains(p.step));
+      if (p.step == -1) expect(f.every((v) => v! <= 30), isTrue);
+      if (p.step == 1) expect(f.every((v) => v! <= 50), isTrue);
       blanks.add(p.blank);
+      lengths.add(f.length);
+      steps.add(p.step);
     }
-    expect(blanks.length, greaterThan(2));
+    expect(blanks.length, 6);
+    expect(lengths, {4, 5, 6});
+    expect(steps, {1, -1, 10});
   });
 }

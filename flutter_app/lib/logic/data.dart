@@ -23,27 +23,35 @@ const kCategories = <Category>[
     Item('🍎', 'apple', 'ஆப்பிள்'), Item('🍌', 'banana', 'வாழைப்பழம்'), Item('🍇', 'grapes', 'திராட்சை'),
     Item('🍊', 'orange', 'ஆரஞ்சு'), Item('🍉', 'watermelon', 'தர்பூசணி'), Item('🥭', 'mango', 'மாம்பழம்'),
     Item('🍍', 'pineapple', 'அன்னாசி'),
+    Item('🍓', 'strawberry', 'ஸ்ட்ராபெர்ரி'), Item('🍒', 'cherries', 'செர்ரி'), Item('🍋', 'lemon', 'எலுமிச்சை'),
+    Item('🍐', 'pear', 'பேரிக்காய்'), Item('🥥', 'coconut', 'தேங்காய்'),
   ]),
   Category('veg', 'vegetables', 'காய்கறிகள்', 'food', [
     Item('🥕', 'carrot', 'கேரட்'), Item('🍆', 'brinjal', 'கத்தரிக்காய்'), Item('🥔', 'potato', 'உருளைக்கிழங்கு'),
     Item('🌽', 'corn', 'சோளம்'), Item('🥦', 'broccoli', 'ப்ரோக்கோலி'), Item('🧅', 'onion', 'வெங்காயம்'),
     Item('🌶️', 'chilli', 'மிளகாய்'),
+    Item('🥒', 'cucumber', 'வெள்ளரிக்காய்'), Item('🍠', 'sweet potato', 'சர்க்கரைவள்ளிக் கிழங்கு'),
   ]),
   Category('land', 'animals that live on land', 'நிலத்தில் வாழும் விலங்குகள்', 'animal', [
     Item('🐄', 'cow', 'பசு'), Item('🐒', 'monkey', 'குரங்கு'), Item('🐯', 'tiger', 'புலி'), Item('🐶', 'dog', 'நாய்'),
     Item('🐱', 'cat', 'பூனை'), Item('🐐', 'goat', 'ஆடு'), Item('🦁', 'lion', 'சிங்கம்'),
+    Item('🐘', 'elephant', 'யானை'), Item('🐎', 'horse', 'குதிரை'), Item('🐇', 'rabbit', 'முயல்'), Item('🐻', 'bear', 'கரடி'),
+    Item('🦓', 'zebra', 'வரிக்குதிரை'), Item('🐪', 'camel', 'ஒட்டகம்'),
   ]),
   Category('water', 'animals that live in water', 'நீரில் வாழும் உயிரினங்கள்', 'animal', [
     Item('🐟', 'fish', 'மீன்'), Item('🐬', 'dolphin', 'டால்பின்'), Item('🐙', 'octopus', 'ஆக்டோபஸ்'),
     Item('🦀', 'crab', 'நண்டு'), Item('🐳', 'whale', 'திமிங்கலம்'), Item('🦈', 'shark', 'சுறா'),
+    Item('🦐', 'prawn', 'இறால்'), Item('🦑', 'squid', 'கணவாய்'), Item('🐠', 'coloured fish', 'வண்ண மீன்'),
   ]),
   Category('fly', 'creatures that fly', 'பறக்கும் உயிரினங்கள்', 'animal', [
     Item('🐦', 'bird', 'பறவை'), Item('🦋', 'butterfly', 'வண்ணத்துப்பூச்சி'), Item('🐝', 'bee', 'தேனீ'),
     Item('🦜', 'parrot', 'கிளி'), Item('🦅', 'eagle', 'கழுகு'), Item('🦉', 'owl', 'ஆந்தை'),
+    Item('🕊️', 'dove', 'புறா'), Item('🦇', 'bat', 'வௌவால்'), Item('🐓', 'rooster', 'சேவல்'),
   ]),
   Category('vehicle', 'vehicles', 'வாகனங்கள்', 'vehicle', [
     Item('🚗', 'car', 'மகிழுந்து'), Item('🚌', 'bus', 'பேருந்து'), Item('🚲', 'bicycle', 'மிதிவண்டி'),
     Item('🚂', 'train', 'தொடர்வண்டி'), Item('🛺', 'auto rickshaw', 'ஆட்டோ'), Item('🚜', 'tractor', 'டிராக்டர்'),
+    Item('🚑', 'ambulance', 'ஆம்புலன்ஸ்'), Item('🚒', 'fire engine', 'தீயணைப்பு வண்டி'), Item('🚚', 'lorry', 'லாரி'),
   ]),
   Category('sky', 'things in the sky', 'வானில் இருப்பவை', 'sky', [
     Item('☀️', 'sun', 'சூரியன்'), Item('🌙', 'moon', 'நிலா'), Item('⭐', 'star', 'நட்சத்திரம்'),
@@ -52,6 +60,7 @@ const kCategories = <Category>[
   Category('clothes', 'clothes', 'உடைகள்', 'clothes', [
     Item('👕', 'shirt', 'சட்டை'), Item('👗', 'frock', 'கவுன்'), Item('👖', 'trousers', 'கால்சட்டை'),
     Item('🧦', 'socks', 'காலுறை'), Item('🧢', 'cap', 'தொப்பி'), Item('👟', 'shoe', 'காலணி'),
+    Item('🧤', 'gloves', 'கையுறை'), Item('🧣', 'scarf', 'கழுத்துத் துண்டு'),
   ]),
 ];
 
