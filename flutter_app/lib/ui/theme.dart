@@ -2,35 +2,86 @@ import 'package:flutter/material.dart';
 
 import '../logic/models.dart';
 
-const kSea = Color(0xFF0B6E69);
+// "Sunny storybook": cream paper, ink outlines, chunky shadows and bright fills.
+const kPaper = Color(0xFFFFF6E3);
+const kInk = Color(0xFF1F3B39);
+const kSky = Color(0xFF7FD3F0);
+const kGrass = Color(0xFF4FBF73);
+const kLeaf = Color(0xFF7ED38F);
+const kSand = Color(0xFFF7D9A6);
+const kDots = Color(0xFFF0DDB4);
+const kGreen = Color(0xFF1F9D55);
+
+// Older names, still used across the screens.
+const kSea = Color(0xFF0E7A74);
 const kSeaDark = Color(0xFF085A56);
 const kGlow = Color(0xFFFFD84D);
-const kCoral = Color(0xFFFF6B4A);
+const kCoral = Color(0xFFFF7A59);
 const kStar = Color(0xFFE2A400);
 
+/// The app's one font: Baloo Thambi 2, bundled, with Tamil and Latin letters.
+const kFont = 'BalooThambi2';
+
 ThemeData buildTheme(Brightness b) {
-  final dark = b == Brightness.dark;
-  final scheme = ColorScheme.fromSeed(seedColor: kSea, brightness: b).copyWith(
-    surface: dark ? const Color(0xFF16302E) : const Color(0xFFFFF7E8),
-    onSurface: dark ? const Color(0xFFF4EFE4) : const Color(0xFF1D2B2A),
-    surfaceContainerHighest: dark ? const Color(0xFF21403D) : Colors.white,
-    outlineVariant: dark ? const Color(0xFF2F5450) : const Color(0xFFE6D9C2),
+  // One bright storybook look, whatever the phone's dark mode says.
+  final scheme = ColorScheme.fromSeed(seedColor: kSea, brightness: Brightness.light).copyWith(
+    primary: kSea,
+    surface: Colors.white,
+    onSurface: kInk,
+    surfaceContainerHighest: Colors.white,
+    outlineVariant: const Color(0xFFE6D3AE),
+  );
+  final text = Typography.material2021(platform: TargetPlatform.android).black.apply(
+        fontFamily: kFont,
+        bodyColor: kInk,
+        displayColor: kInk,
+      );
+  const shape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(18)),
+    side: BorderSide(color: kInk, width: 2.5),
   );
   return ThemeData(
     colorScheme: scheme,
-    scaffoldBackgroundColor: kSea,
+    fontFamily: kFont,
+    scaffoldBackgroundColor: kPaper,
     useMaterial3: true,
-    // Android ships Noto Sans Tamil, so no font file is bundled. See README to bundle Baloo Thambi 2.
-    textTheme: Typography.material2021(platform: TargetPlatform.android).black.apply(
-          bodyColor: scheme.onSurface,
-          displayColor: scheme.onSurface,
-        ),
+    textTheme: text,
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: kGlow,
+        foregroundColor: kInk,
         minimumSize: const Size(64, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        shape: shape,
+        elevation: 0,
+        textStyle: const TextStyle(fontFamily: kFont, fontSize: 20, fontWeight: FontWeight.w800),
       ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: kInk,
+        backgroundColor: Colors.white,
+        side: const BorderSide(color: kInk, width: 2.5),
+        shape: shape,
+        textStyle: const TextStyle(fontFamily: kFont, fontSize: 17, fontWeight: FontWeight.w700),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: kInk,
+        textStyle: const TextStyle(fontFamily: kFont, fontSize: 16, fontWeight: FontWeight.w700),
+      ),
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(26)),
+        side: BorderSide(color: kInk, width: 2.5),
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: kPaper,
+      dragHandleColor: kInk,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
   );
 }
@@ -49,3 +100,6 @@ Color worldColor(World? w) => switch (w) {
       World.kolam => const Color(0xFFB5483A),
       null => kSea,
     };
+
+/// A soft pastel of a world's colour, for card fills.
+Color worldTint(World? w) => Color.lerp(worldColor(w), Colors.white, .8)!;

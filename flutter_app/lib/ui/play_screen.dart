@@ -12,6 +12,7 @@ import 'art.dart';
 import 'common.dart';
 import 'confetti.dart';
 import 'result_screen.dart';
+import 'scenery.dart';
 import 'sfx.dart';
 import 'voice.dart';
 import 'theme.dart';
@@ -288,26 +289,23 @@ class _PlayScreenState extends State<PlayScreen> {
         onStep: _step,
         onBump: _bump,
         onHint: () => setState(() => coach = Str.pickCell));
-    return Scaffold(
-      backgroundColor: worldColor(widget.world),
+    return PaperBackground(child: Scaffold(
+      backgroundColor: Colors.transparent,
       body: ConfettiLayer(
         key: _confetti,
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.all(14), children: [
-            TopBar(title: widget.world == null ? Str.dailyShort : Str.worlds[widget.world]),
+            TopBar(title: widget.world == null ? Str.dailyShort : Str.worlds[widget.world], color: worldColor(widget.world)),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(children: [
-                for (var i = 0; i < puzzles.length; i++)
-                  Expanded(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 400),
-                      height: 12,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: BoxDecoration(
-                          color: i < index ? kGlow : Colors.white24, borderRadius: BorderRadius.circular(6)),
-                    ),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: HoneyProgress(done: index, total: puzzles.length),
                   ),
+                ),
                 AnimatedScale(
                   scale: combo >= 2 ? 1 : 0,
                   duration: const Duration(milliseconds: 300),
@@ -316,23 +314,28 @@ class _PlayScreenState extends State<PlayScreen> {
                     key: const Key('combo'),
                     margin: const EdgeInsets.only(left: 6),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                    decoration: BoxDecoration(color: kGlow, borderRadius: BorderRadius.circular(14)),
-                    child: Text('✨ x$combo',
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFF3A2A00))),
+                    decoration: BoxDecoration(
+                      color: kGlow,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: kInk, width: 2.5),
+                      boxShadow: const [BoxShadow(color: kInk, offset: Offset(0, 3))],
+                    ),
+                    child: Text('✨ x$combo', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: kInk)),
                   ),
                 ),
                 if (demo)
                   TextButton(
                     key: const Key('skip-demo'),
-                    style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(48, 48)),
+                    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                     onPressed: _skipDemo,
                     child: Text(s.t(Str.skip)),
                   ),
-                IconButton(
+                const SizedBox(width: 6),
+                RoundButton(
                   key: const Key('listen'),
                   tooltip: s.t(Str.listen),
-                  onPressed: () => Voice.say(s.t(ask), english: s.english, on: true),
-                  icon: const Icon(Icons.volume_up_rounded, color: Colors.white),
+                  onTap: () => Voice.say(s.t(ask), english: s.english, on: true),
+                  icon: Icons.volume_up_rounded,
                 ),
               ]),
             ),
@@ -348,7 +351,7 @@ class _PlayScreenState extends State<PlayScreen> {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -617,11 +620,12 @@ class CountHeader extends StatelessWidget {
 }
 
 BoxDecoration _cellDeco(BuildContext context, {Color? border, double width = 2, Color? fill}) {
-  final cs = Theme.of(context).colorScheme;
+  final line = border ?? kInk;
   return BoxDecoration(
-    color: fill ?? cs.surfaceContainerHighest,
-    border: Border.all(color: border ?? cs.outlineVariant, width: width),
+    color: fill ?? (border == const Color(0xFF2A9D5C) ? const Color(0xFFD9F7E4) : Colors.white),
+    border: Border.all(color: line, width: max(width, 2.5)),
     borderRadius: BorderRadius.circular(16),
+    boxShadow: [BoxShadow(color: line, offset: const Offset(0, 4))],
   );
 }
 

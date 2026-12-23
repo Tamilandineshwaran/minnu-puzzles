@@ -6,6 +6,7 @@ import '../logic/models.dart';
 import 'common.dart';
 import 'confetti.dart';
 import 'play_screen.dart';
+import 'scenery.dart';
 import 'sfx.dart';
 import 'theme.dart';
 import 'worlds_screen.dart';
@@ -86,13 +87,13 @@ class _ResultScreenState extends State<ResultScreen> {
           builder: (_, v, c) => Transform.scale(scale: v, child: c),
           child: child,
         );
-    return Scaffold(
-      backgroundColor: worldColor(widget.world),
+    return PaperBackground(glow: const Color(0xFFFFF1B8), child: Scaffold(
+      backgroundColor: Colors.transparent,
       body: ConfettiLayer(
         key: _confetti,
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.all(14), children: [
-            TopBar(title: widget.world == null ? Str.dailyShort : Str.worlds[widget.world]),
+            TopBar(title: widget.world == null ? Str.dailyShort : Str.worlds[widget.world], color: worldColor(widget.world)),
             const SizedBox(height: 12),
             if (showBreak)
               Padding(
@@ -106,7 +107,6 @@ class _ResultScreenState extends State<ResultScreen> {
                     Wrap(spacing: 10, runSpacing: 10, children: [
                       FilledButton(
                         key: const Key('take-break'),
-                        style: FilledButton.styleFrom(backgroundColor: kCoral),
                         onPressed: () {
                           s.tookBreak();
                           Navigator.of(context).popUntil((route) => route.isFirst);
@@ -128,24 +128,57 @@ class _ResultScreenState extends State<ResultScreen> {
               ),
             Panel(
               child: Column(children: [
-                const HoppingMinnu(hops: 1, size: 130),
-                Text(s.t(Str.done), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-                Row(mainAxisAlignment: MainAxisAlignment.center, key: const Key('result-stars'), children: [
+                Ribbon(text: s.t(Str.done)),
+                const SizedBox(height: 6),
+                Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, key: const Key('result-stars'), children: [
                   for (var i = 0; i < 3; i++)
-                    popIn(Text(i < r.stars ? '★' : '☆', style: const TextStyle(fontSize: 60, color: kStar)), 250 * i),
+                    Padding(
+                      padding: EdgeInsets.only(bottom: i == 1 ? 14 : 0, left: 4, right: 4),
+                      child: popIn(DrawnStar(size: i == 1 ? 78 : 62, on: i < r.stars), 250 * i),
+                    ),
                 ]),
+                SizedBox(
+                  width: 150,
+                  height: 140,
+                  child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                    Positioned(left: -20, top: -24, child: SunBurst(size: 190, on: r.stars > 0)),
+                    const HoppingMinnu(hops: 1, size: 130),
+                  ]),
+                ),
                 const SizedBox(height: 6),
                 if (r.sticker != null)
-                  Row(mainAxisAlignment: MainAxisAlignment.center, key: const Key('new-sticker'), children: [
-                    popIn(Text(r.sticker!.emoji, style: const TextStyle(fontSize: 60)), 700),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.t(Str.newSticker), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                        Text(s.english ? r.sticker!.en : r.sticker!.ta, style: const TextStyle(fontSize: 16)),
-                      ]),
+                  Container(
+                    key: const Key('new-sticker'),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: kPaper,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFFF9EC7), width: 2.5),
                     ),
-                  ])
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      popIn(
+                          Container(
+                            width: 78,
+                            height: 78,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: kInk, width: 2.5),
+                              boxShadow: const [BoxShadow(color: kInk, offset: Offset(0, 4))],
+                            ),
+                            child: Text(r.sticker!.emoji, style: const TextStyle(fontSize: 46)),
+                          ),
+                          700),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(s.t(Str.newSticker), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF8A3A5C))),
+                          Text(s.english ? r.sticker!.en : r.sticker!.ta, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.1)),
+                        ]),
+                      ),
+                    ]),
+                  )
                 else
                   Text(s.t(Str.allStickers), style: const TextStyle(fontWeight: FontWeight.w800)),
                 if (bonusSticker != null)
@@ -168,7 +201,6 @@ class _ResultScreenState extends State<ResultScreen> {
                   if (widget.world != null && widget.level < kLevels - 1)
                     FilledButton(
                       key: const Key('next-level'),
-                      style: FilledButton.styleFrom(backgroundColor: kCoral),
                       onPressed: () => _play(widget.level + 1),
                       child: Text(s.t(Str.next)),
                     ),
@@ -186,6 +218,6 @@ class _ResultScreenState extends State<ResultScreen> {
           ]),
         ),
       ),
-    );
+    ));
   }
 }

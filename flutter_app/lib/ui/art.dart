@@ -242,7 +242,7 @@ class _MinnuPainter extends CustomPainter {
             ? 1.6
             : .9;
     final flap = t == null && r == null ? 1.0 : 1 - .28 * (.5 - .5 * cos(secs / period * 2 * pi));
-    final wingFill = f(0xD9FFFFFF), wingLine = st(const Color(0xFF9AD4F0), 2);
+    final wingFill = f(0xF2FFFFFF), wingLine = st(_ink, 2.2);
     void wing(double side) {
       c.save();
       final ox = 60 - 14 * side;
@@ -293,6 +293,7 @@ class _MinnuPainter extends CustomPainter {
     c.drawRect(const Rect.fromLTWH(30, 76, 60, 7), Paint()..color = _ink);
     c.drawRect(const Rect.fromLTWH(30, 90, 60, 7), Paint()..color = _ink);
     c.restore();
+    c.drawOval(body, st(_ink, 2.6));
     c.drawCircle(const Offset(60, 104), 4.5, f(0xFFFFF6C2));
 
     // antennae
@@ -302,8 +303,10 @@ class _MinnuPainter extends CustomPainter {
       ..moveTo(69, 31)
       ..quadraticBezierTo(74, 18, 80, 13);
     c.drawPath(ant, st(_ink, 2.8));
-    c.drawCircle(const Offset(40, 13), 4.5, f(0xFFFFB300));
-    c.drawCircle(const Offset(80, 13), 4.5, f(0xFFFFB300));
+    for (final x in const [40.0, 80.0]) {
+      c.drawCircle(Offset(x, 13), 4.5, f(0xFFFF7A59));
+      c.drawCircle(Offset(x, 13), 4.5, st(_ink, 2));
+    }
 
     // head
     c.drawCircle(
@@ -316,6 +319,7 @@ class _MinnuPainter extends CustomPainter {
           colors: [Color(0xFFFFD95A), Color(0xFFF5B82E)],
         ).createShader(Rect.fromCircle(center: const Offset(60, 50), radius: 24)),
     );
+    c.drawCircle(const Offset(60, 50), 24, st(_ink, 2.6));
     c.save();
     c.translate(52, 38);
     c.rotate(-20 * pi / 180);

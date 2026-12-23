@@ -27,3 +27,17 @@ flutter:
   uses-material-design: true
   assets:
     - assets/sounds/
+  # Baloo Thambi 2 (SIL Open Font License, assets/fonts/OFL.txt): Tamil and Latin in one rounded family.
+  fonts:
+    - family: BalooThambi2
+      fonts:
+        - asset: assets/fonts/BalooThambi2-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/BalooThambi2-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BalooThambi2-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BalooThambi2-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/BalooThambi2-ExtraBold.ttf
+          weight: 800

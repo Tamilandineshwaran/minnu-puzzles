@@ -7,6 +7,7 @@ import '../services/ads.dart';
 import '../l10n/strings.dart';
 import '../logic/rewards.dart';
 import 'common.dart';
+import 'scenery.dart';
 import 'sfx.dart';
 import 'theme.dart';
 
@@ -38,7 +39,8 @@ class _StickerScreenState extends State<StickerScreen> {
             onSelected: (_) => setState(() => book = isBook),
           ),
         );
-    return Scaffold(
+    return PaperBackground(child: Scaffold(
+      backgroundColor: Colors.transparent,
       bottomNavigationBar: s.ads.banner(AdPlace.stickers),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(14), physics: dragging ? const NeverScrollableScrollPhysics() : null, children: [
@@ -125,7 +127,7 @@ class _StickerScreenState extends State<StickerScreen> {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 
@@ -145,40 +147,7 @@ class _Garden extends StatelessWidget {
           final w = box.maxWidth, h = box.maxHeight;
           final size = (w / 9).clamp(28.0, 48.0);
           return Stack(key: const Key('garden'), children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF8FD3FF), Color(0xFF8FD3FF), Color(0xFF6CC070), Color(0xFF6CC070)],
-                    stops: [0, .55, .55, 1],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-                right: w * .08,
-                top: h * .08,
-                child: Container(
-                    width: w * .16,
-                    height: w * .16,
-                    decoration: const BoxDecoration(
-                        color: Color(0xFFFFD84D), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0xFFFFD84D), blurRadius: 30)]))),
-            Positioned(
-                left: -w * .15,
-                top: h * .55 - w * .35,
-                child: Container(
-                    width: w * .7,
-                    height: w * .35,
-                    decoration: BoxDecoration(color: const Color(0xFF7FCF7A), borderRadius: BorderRadius.vertical(top: Radius.circular(w * .35))))),
-            Positioned(
-                right: -w * .2,
-                top: h * .55 - w * .4,
-                child: Container(
-                    width: w * .8,
-                    height: w * .4,
-                    decoration: BoxDecoration(color: const Color(0xFF5FB85F), borderRadius: BorderRadius.vertical(top: Radius.circular(w * .4))))),
+            Positioned.fill(child: ExcludeSemantics(child: CustomPaint(painter: SkyPainter(0, edge: false)))),
             for (final st in stickers)
               if (s.garden[st.id] != null)
                 Positioned(
