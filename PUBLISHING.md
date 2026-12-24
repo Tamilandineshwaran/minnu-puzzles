@@ -13,7 +13,7 @@ key: `~/keys/minnu-upload.jks`, alias `upload`. Keep it and its password safe (a
 manager is good); Play App Signing ties every Minnu upload to this key.
 
 ```
-gh repo clone Tamilandineshwaran/minnu-puzzles ~/development/minnu-puzzles   # first time only
+gh repo clone dbsventures2027/minnu-puzzles ~/development/minnu-puzzles   # first time only
 cd ~/development/minnu-puzzles
 bash tool/build_release_mac.sh --build-number 1 --keystore ~/keys/minnu-upload.jks
 ```
