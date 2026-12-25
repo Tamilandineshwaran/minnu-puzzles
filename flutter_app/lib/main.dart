@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_state.dart';
+import 'logic/save_format.dart';
 import 'services/ad_free.dart';
 import 'services/ads.dart';
 import 'services/updates.dart';
@@ -14,6 +15,7 @@ import 'ui/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  await migrateSave(prefs);
   final state = AppState(prefs);
   // Ads on Android only. A release build with no AdMob ids shows none.
   final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

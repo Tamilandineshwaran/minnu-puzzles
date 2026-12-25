@@ -16,8 +16,11 @@ tracking. We, the publisher, never receive any information about children or adu
 ## What stays on the phone
 The app saves your child's progress (stars, stickers, the sticker garden, Brain Sprint best score
 and a day-by-day count of puzzles played), the grown-up settings, and whether the ad-free
-version was bought, on the phone itself. This never leaves the phone. You can erase it at any
-time with the reset button in the parents' area, or by uninstalling the app.
+version was bought, on the phone itself. The app does not send it
+anywhere. If backup is turned on in the phone's settings, Android may include it in the backup
+kept in your own Google account, so it can come back on a new phone or after reinstalling. We
+cannot see that backup. You can erase the progress on the phone at any time with the reset button
+in the parents' area, or by uninstalling the app; backups are managed in the phone's settings.
 
 ## Voice
 Questions are read aloud by the text-to-speech voice installed on the phone. The app passes it
@@ -56,7 +59,8 @@ When the phone is online, the app asks Google Play whether a newer version is av
 important fixes can be installed. No information about your child is sent.
 
 ## How long information is kept
-Progress and settings stay on the phone until a grown-up resets them or uninstalls the app. We
+Progress and settings stay on the phone until a grown-up resets them or uninstalls the app. A
+copy in the phone's Google backup is kept or deleted by your Google account settings. We
 hold no data about you or your child, so we have nothing to delete. Google keeps the ads data
 described above for the periods in its own policies:
 https://policies.google.com/technologies/retention

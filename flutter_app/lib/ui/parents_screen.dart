@@ -11,6 +11,7 @@ import '../services/links.dart';
 import 'common.dart';
 import 'scenery.dart';
 import 'theme.dart';
+import 'voice.dart';
 
 /// Grown-ups only: progress and reset, behind a sum children rarely know.
 class ParentsScreen extends StatefulWidget {
@@ -25,6 +26,7 @@ class _ParentsScreenState extends State<ParentsScreen> {
   late final int a = 11 + r.nextInt(30), b = 12 + r.nextInt(30);
   final ctrl = TextEditingController();
   bool open = false;
+  bool voiceMissing = false;
 
   @override
   void dispose() {
@@ -35,9 +37,15 @@ class _ParentsScreenState extends State<ParentsScreen> {
   void _check() {
     if (int.tryParse(ctrl.text.trim()) == a + b) {
       setState(() => open = true);
+      _checkVoice();
     } else {
       ctrl.clear();
     }
+  }
+
+  Future<void> _checkVoice() async {
+    final ok = await Voice.available(english: AppScope.of(context).english);
+    if (mounted) setState(() => voiceMissing = !ok);
   }
 
   @override
@@ -81,6 +89,7 @@ class _ParentsScreenState extends State<ParentsScreen> {
                       key: const Key('read-aloud'),
                       contentPadding: EdgeInsets.zero,
                       title: Text(s.t(Str.readAloud)),
+                      subtitle: voiceMissing ? Text(s.t(Str.noVoiceFix), key: const Key('voice-missing')) : null,
                       value: s.readAloud,
                       onChanged: (_) => s.toggleReadAloud(),
                     ),

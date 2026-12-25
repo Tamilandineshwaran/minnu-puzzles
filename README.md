@@ -58,7 +58,8 @@ a bar for each day, the skill each world trains (symmetry, planning, counting...
 strongest skill and one to practise next, Tamil numerals (௧ ௨ ௩) for number puzzles, the
 festival look, read-aloud, the break timer, and the remove-ads purchase.
 
-Kid safety: no accounts, no data collected by the app; progress is saved on the device only.
+Kid safety: no accounts, no data collected by the app; progress is saved on the device
+(and in the phone's own Google backup, when the family has that on).
 The puzzles work offline.
 
 ## Ads (the main income) and the remove-ads purchase
@@ -106,7 +107,7 @@ Needs the free Flutter SDK (3.27 or newer; tested with 3.50.3) and Android Studi
 ```sh
 cd flutter_app
 flutter pub get
-flutter test            # 45 tests
+flutter test            # 69 tests
 flutter run             # phone with USB debugging on, or an emulator
 flutter build appbundle # for Play
 ```
@@ -152,9 +153,8 @@ web/
 - Voice: both versions read questions with the phone's own voice (flutter_tts). A recorded
   Tamil voice for the ~60 prompts would sound warmer; that is the next step for voice.
 - The web prototype has no ads; ads are in the Android app only.
-- Font: uses the phone's Tamil font. To match the prototype, download Baloo Thambi 2
-  (free, OFL) from Google Fonts into `assets/fonts/` and list it in `pubspec.yaml`.
-- Picture items use emoji, which look slightly different on each phone.
+- Picture emoji come from a bundled cut-down Noto Color Emoji, the same on every phone. After
+  adding an emoji, run `tool/make_emoji_font.py` again.
 - Play listing: choose the Families programme, target age groups "5 and under", "6-8" and "9-12",
   Data safety must list what the AdMob SDK collects, content rating questionnaire.
 - Playtest with 3 to 5 children aged 5 to 9 before launch; watch where they get stuck.

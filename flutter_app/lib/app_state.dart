@@ -33,7 +33,8 @@ class AppState extends ChangeNotifier {
       }
       _stars[w] = list;
     }
-    stickers = (_prefs.getStringList('stickers') ?? const []).map(int.parse).toList();
+    // A damaged entry is dropped, so a bad save never stops the app from opening.
+    stickers = (_prefs.getStringList('stickers') ?? const <String>[]).map(int.tryParse).whereType<int>().toList();
     days = List.of(_prefs.getStringList('days') ?? const []);
     dailyDone = _prefs.getString('dailyDone') ?? '';
     breakMins = _prefs.getInt('breakMins') ?? 15;
@@ -48,7 +49,9 @@ class AppState extends ChangeNotifier {
     }
     for (final e in _prefs.getStringList('garden') ?? const <String>[]) {
       final p = e.split(':');
-      if (p.length == 3) garden[int.parse(p[0])] = (double.parse(p[1]), double.parse(p[2]));
+      if (p.length != 3) continue;
+      final id = int.tryParse(p[0]), x = double.tryParse(p[1]), y = double.tryParse(p[2]);
+      if (id != null && x != null && y != null && x.isFinite && y.isFinite) garden[id] = (x, y);
     }
     for (final b in ChallengeHistory.allBuckets) {
       final ids = _prefs.getStringList('seen.$b');

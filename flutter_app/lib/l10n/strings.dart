@@ -24,8 +24,8 @@ class Str {
   static const open = ('திற', 'Open');
   static const reset = ('முன்னேற்றத்தை அழி', 'Clear progress');
   static const privacy = (
-    'விளையாட இணையம் தேவையில்லை. இணையம் இருக்கும்போது, Google AdMob குழந்தைகளுக்கு ஏற்ற விளம்பரங்களைக் காட்டும்: G மதிப்பீடு, தனிப்பயனாக்கம் இல்லை, விளம்பர ID இல்லை. விளம்பரங்கள் மெனு திரைகளிலும் சுற்றுகளுக்கு இடையிலும் மட்டும், புதிரின் நடுவில் ஒருபோதும் இல்லை. முன்னேற்றம் இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.',
-    'Games work without internet. When online, the app shows child-safe ads from Google AdMob: rated G, never personalised, no advertising ID. Ads sit on menu screens and between rounds, never in the middle of a puzzle. Progress is saved on this device only.'
+    'விளையாட இணையம் தேவையில்லை. இணையம் இருக்கும்போது, Google AdMob குழந்தைகளுக்கு ஏற்ற விளம்பரங்களைக் காட்டும்: G மதிப்பீடு, தனிப்பயனாக்கம் இல்லை, விளம்பர ID இல்லை. விளம்பரங்கள் மெனு திரைகளிலும் சுற்றுகளுக்கு இடையிலும் மட்டும், புதிரின் நடுவில் ஒருபோதும் இல்லை. முன்னேற்றம் இந்தச் சாதனத்திலும், ஃபோனில் Google காப்புப்பிரதி இயக்கத்தில் இருந்தால் உங்கள் Google கணக்கிலும் சேமிக்கப்படும்.',
+    'Games work without internet. When online, the app shows child-safe ads from Google AdMob: rated G, never personalised, no advertising ID. Ads sit on menu screens and between rounds, never in the middle of a puzzle. Progress is saved on this device, and in your own Google backup if the phone has that on.'
   );
   static const privacyLink = ('தனியுரிமைக் கொள்கை', 'Privacy policy');
   static const bonus = ('🎬 கூடுதல் ஸ்டிக்கர் (சிறிய விளம்பரம்)', '🎬 Bonus sticker (short ad)');
@@ -89,6 +89,11 @@ class Str {
   static const hintFade = ('ஒன்றை நீக்கினேன். மீண்டும் பார்!', 'I took one away. Look again!');
   static const hintHand = ('கை காட்டும் இடத்தைப் பார்!', 'Look where the hand points!');
   static const readAloud = ('குரலில் படித்துக் காட்டு', 'Read questions aloud');
+  static const noVoice = ('இந்த ஃபோனில் தமிழ்க் குரல் இல்லை. பெரியவரிடம் படித்துக் காட்டச் சொல்!', 'This phone has no English voice. Ask a grown-up to read it to you!');
+  static const noVoiceFix = (
+    'இந்த ஃபோனில் தமிழ்க் குரல் இல்லை, அதனால் கேள்விகளைப் படித்துக் காட்ட முடியாது. ஃபோன் அமைப்புகளில் Text-to-speech பகுதியில் தமிழ்க் குரலை நிறுவுங்கள்.',
+    "This phone has no English voice, so questions can't be read aloud. Install English in the phone's Text-to-speech settings.",
+  );
   static const replayDemos = ('வழிகாட்டும் முதல் புதிர்களை மீண்டும் காட்டு', 'Show the guided first puzzles again');
   static const listen = ('கேள்', 'Listen');
   static const sprintSub = ('60 விநாடிகள்', '60 seconds');

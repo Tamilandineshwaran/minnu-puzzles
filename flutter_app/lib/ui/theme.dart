@@ -22,6 +22,11 @@ const kStar = Color(0xFFE2A400);
 /// The app's one font: Baloo Thambi 2, bundled, with Tamil and Latin letters.
 const kFont = 'BalooThambi2';
 
+/// Noto Color Emoji, cut down to the emoji the app shows, so every phone draws
+/// the same pictures. Built by tool/make_emoji_font.py.
+const kEmojiFont = 'MinnuEmoji';
+const kFontFallback = [kEmojiFont];
+
 ThemeData buildTheme(Brightness b) {
   // One bright storybook look, whatever the phone's dark mode says.
   final scheme = ColorScheme.fromSeed(seedColor: kSea, brightness: Brightness.light).copyWith(
@@ -33,6 +38,7 @@ ThemeData buildTheme(Brightness b) {
   );
   final text = Typography.material2021(platform: TargetPlatform.android).black.apply(
         fontFamily: kFont,
+        fontFamilyFallback: kFontFallback,
         bodyColor: kInk,
         displayColor: kInk,
       );
@@ -43,6 +49,7 @@ ThemeData buildTheme(Brightness b) {
   return ThemeData(
     colorScheme: scheme,
     fontFamily: kFont,
+    fontFamilyFallback: kFontFallback,
     scaffoldBackgroundColor: kPaper,
     useMaterial3: true,
     textTheme: text,
@@ -53,7 +60,7 @@ ThemeData buildTheme(Brightness b) {
         minimumSize: const Size(64, 52),
         shape: shape,
         elevation: 0,
-        textStyle: const TextStyle(fontFamily: kFont, fontSize: 20, fontWeight: FontWeight.w800),
+        textStyle: const TextStyle(fontFamily: kFont, fontFamilyFallback: kFontFallback, fontSize: 20, fontWeight: FontWeight.w800),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -62,13 +69,13 @@ ThemeData buildTheme(Brightness b) {
         backgroundColor: Colors.white,
         side: const BorderSide(color: kInk, width: 2.5),
         shape: shape,
-        textStyle: const TextStyle(fontFamily: kFont, fontSize: 17, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: kFont, fontFamilyFallback: kFontFallback, fontSize: 17, fontWeight: FontWeight.w700),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: kInk,
-        textStyle: const TextStyle(fontFamily: kFont, fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: kFont, fontFamilyFallback: kFontFallback, fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
     dialogTheme: const DialogThemeData(

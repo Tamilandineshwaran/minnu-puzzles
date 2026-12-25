@@ -7,20 +7,40 @@ class Voice {
   static FlutterTts? _tts;
   static String? _lang;
 
-  static Future<void> say(String text, {required bool english, required bool on}) async {
-    if (!enabled || !on || text.isEmpty) return;
+  static String _code(bool english) => english ? 'en-IN' : 'ta-IN';
+
+  /// Whether the phone can speak this language. Asked afresh every time, as a
+  /// grown-up may have just installed the voice.
+  static Future<bool> available({required bool english}) async {
+    if (!enabled) return true;
+    try {
+      return await (_tts ??= FlutterTts()).isLanguageAvailable(_code(english)) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Returns false when the phone has no voice for the language. It then stays
+  /// quiet, rather than reading Tamil with another language's voice.
+  static Future<bool> say(String text, {required bool english, required bool on}) async {
+    if (!enabled || !on || text.isEmpty) return true;
     try {
       final tts = _tts ??= FlutterTts();
-      final lang = english ? 'en-IN' : 'ta-IN';
+      final lang = _code(english);
       if (_lang != lang) {
+        if (!await available(english: english)) {
+          await tts.stop();
+          return false;
+        }
         await tts.setLanguage(lang);
         await tts.setSpeechRate(.45);
         _lang = lang;
       }
       await tts.stop();
       await tts.speak(text);
+      return true;
     } catch (_) {
-      // no voice for this language on the phone: stay quiet
+      return false;
     }
   }
 

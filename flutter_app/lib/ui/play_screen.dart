@@ -93,6 +93,16 @@ class _PlayScreenState extends State<PlayScreen> {
     Voice.say(s.t(text), english: s.english, on: s.readAloud);
   }
 
+  /// The child asked to hear it: say so when the phone has no voice for it.
+  Future<void> _listen(Bi text) async {
+    final s = AppScope.of(context);
+    final spoken = await Voice.say(s.t(text), english: s.english, on: true);
+    if (spoken || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(key: const Key('no-voice'), content: Text(s.t(Str.noVoice))));
+  }
+
   void _readQuestion() {
     if (!mounted) return;
     final q = Str.ask(puzzles[index]);
@@ -334,7 +344,7 @@ class _PlayScreenState extends State<PlayScreen> {
                 RoundButton(
                   key: const Key('listen'),
                   tooltip: s.t(Str.listen),
-                  onTap: () => Voice.say(s.t(ask), english: s.english, on: true),
+                  onTap: () => _listen(ask),
                   icon: Icons.volume_up_rounded,
                 ),
               ]),

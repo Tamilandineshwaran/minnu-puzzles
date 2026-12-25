@@ -41,3 +41,7 @@ flutter:
           weight: 700
         - asset: assets/fonts/BalooThambi2-ExtraBold.ttf
           weight: 800
+    # Noto Color Emoji (SIL Open Font License, assets/fonts/MinnuEmoji-OFL.txt), only the emoji used.
+    - family: MinnuEmoji
+      fonts:
+        - asset: assets/fonts/MinnuEmoji.ttf
